@@ -1,0 +1,558 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tube Radar — bản đồ tính năng + tách MVP</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap"><style>:root {
+  --ink: #17181D;
+  --soft: #4A4D57;
+  --light: #F7F5F0;
+  --paper: #EFEBE3;
+  --line: #DAD4C8;
+  --red: #C8251F;
+  --redsoft: #FBE3E1;
+  --dark: #15171D;
+  --darksoft: #C9CBD3;
+  --blue: #1F5FAF;
+  --bluesoft: #E1EBF7;
+}
+section {
+  padding: 128px;
+  background: var(--light);
+  color: var(--ink);
+  font-family: 'Inter', Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+section h1, section h2, section h3 { font-family: 'Be Vietnam Pro', Arial, sans-serif; margin: 0; }
+section h1 { font-size: 104px; line-height: 1.05; font-weight: 800; letter-spacing: -2px; }
+section h2 { font-size: 60px; line-height: 1.1; font-weight: 800; letter-spacing: -1px; }
+section h3 { font-size: 32px; line-height: 1.2; font-weight: 700; }
+section p { font-size: 28px; line-height: 1.45; margin: 0; color: var(--soft); }
+.eyebrow { font-size: 24px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--red); }
+.dark { background: var(--dark); color: #F4F1EA; }
+.dark p { color: var(--darksoft); }
+.dark .eyebrow { color: #FF6B5E; }
+.paper { background: var(--paper); }
+.lead { font-size: 32px; color: var(--soft); max-width: 1500px; }
+
+/* bảng 1 cột, full chiều rộng */
+.t { width: 100%; border-collapse: collapse; }
+.t th { font-size: 24px; text-align: left; color: var(--soft); font-weight: 600; padding: 0 20px 12px 0; border-bottom: 3px solid var(--ink); }
+.t td { font-size: 26px; line-height: 1.35; padding: 14px 20px 14px 0; border-bottom: 2px solid var(--line); vertical-align: top; color: var(--ink); }
+.t td.name { font-weight: 700; width: 420px; }
+.t td.need { width: 230px; }
+
+/* nhãn */
+.tag { font-size: 24px; font-weight: 700; padding: 4px 14px; border-radius: 999px; white-space: nowrap; }
+.tag-no { background: var(--bluesoft); color: var(--blue); }
+.tag-ai { background: var(--redsoft); color: var(--red); }
+.tag-pro { background: #2A2C33; color: #F4F1EA; }
+
+/* hàng số ngắn (được nằm ngang) */
+.stats { display: flex; gap: 24px; }
+.stat { flex: 1; background: var(--paper); border-radius: 20px; padding: 28px 32px; }
+.stat .num { font-family: 'Be Vietnam Pro', Arial, sans-serif; font-size: 88px; font-weight: 800; line-height: 1; color: var(--red); }
+.stat .lab { font-size: 26px; color: var(--soft); margin-top: 12px; }
+.dark .stat { background: #23252D; }
+.dark .stat .lab { color: var(--darksoft); }
+
+/* danh sách hàng: 1 cột từ trên xuống */
+.rows { display: flex; flex-direction: column; }
+.row { display: flex; gap: 32px; padding: 20px 0; border-top: 2px solid var(--line); align-items: baseline; }
+.row:last-child { border-bottom: 2px solid var(--line); }
+.row .k { flex: none; width: 380px; font-family: 'Be Vietnam Pro', Arial, sans-serif; font-size: 30px; font-weight: 700; color: var(--ink); }
+.row .v { flex: 1; font-size: 27px; line-height: 1.4; color: var(--soft); }
+.dark .row { border-color: #33363F; }
+.dark .row .k { color: #F4F1EA; }
+.dark .row .v { color: var(--darksoft); }
+
+/* tầng */
+.layer { display: flex; gap: 32px; align-items: center; padding: 12px 32px; border-radius: 18px; background: var(--paper); }
+.layer .n { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--ink); color: #F4F1EA; font-family: 'Be Vietnam Pro', Arial, sans-serif; font-size: 30px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.layer .k { flex: none; width: 360px; font-family: 'Be Vietnam Pro', Arial, sans-serif; font-size: 30px; font-weight: 700; }
+.layer .v { flex: 1; font-size: 26px; line-height: 1.35; color: var(--soft); }
+.layer.hot { background: var(--redsoft); }
+.layer.hot .n { background: var(--red); }
+
+.note { font-size: 24px; color: var(--soft); }
+.callout { background: var(--redsoft); border-left: 8px solid var(--red); padding: 24px 32px; border-radius: 12px; font-size: 28px; line-height: 1.45; color: var(--ink); }
+.big { font-family: 'Be Vietnam Pro', Arial, sans-serif; font-size: 44px; font-weight: 700; line-height: 1.25; color: var(--ink); }
+.dark .big { color: #F4F1EA; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+.rise { animation: rise .5s ease-out both; }
+.d1 { animation-delay: .1s; } .d2 { animation-delay: .2s; } .d3 { animation-delay: .3s; } .d4 { animation-delay: .4s; } .d5 { animation-delay: .5s; }
+
+/* bảng dày: 24px */
+.t.sm td { font-size: 24px; padding: 10px 20px 10px 0; }
+.t.sm td.name { width: 380px; }
+.t td.mono, .mono { font-family: 'JetBrains Mono', 'Courier New', monospace; }
+.t td.mono { font-size: 24px; width: 420px; color: var(--ink); }
+.dark .t th { color: var(--darksoft); border-color: #F4F1EA; }
+.dark .t td { color: #F4F1EA; border-color: #33363F; }
+.dark .t td.v2 { color: var(--darksoft); }
+.t td.v2 { color: var(--soft); }
+
+/* bước nối tiếp, 1 cột */
+.flow { display: flex; flex-direction: column; gap: 12px; }
+.step { display: flex; gap: 28px; align-items: baseline; padding: 18px 28px; border-radius: 16px; background: var(--paper); }
+.paper .step { background: var(--light); }
+.step .n { flex: none; width: 52px; font-family: 'Be Vietnam Pro', Arial, sans-serif; font-size: 36px; font-weight: 800; color: var(--red); }
+.step .k { flex: none; width: 330px; font-family: 'Be Vietnam Pro', Arial, sans-serif; font-size: 30px; font-weight: 700; }
+.step .v { flex: 1; font-size: 26px; line-height: 1.4; color: var(--soft); }
+.ok { color: #1E7A46; font-weight: 700; }
+.no { color: var(--red); font-weight: 700; }
+
+/* v2: slide hình */
+.viz { display: block; }
+.prow { display: flex; gap: 40px; align-items: center; padding: 26px 0; border-top: 2px solid var(--line); }
+.prow:last-child { border-bottom: 2px solid var(--line); }
+.prow svg { flex: none; }
+.prow .txt { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.prow h3 { font-size: 36px; }
+.chips { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.chips .lbl { font-size: 24px; font-weight: 700; color: var(--soft); margin-right: 8px; }
+.chip { font-size: 24px; font-weight: 600; padding: 8px 20px; border-radius: 999px; background: var(--paper); color: var(--ink); }
+.paper .chip { background: var(--light); }
+.cover-row { display: flex; align-items: center; gap: 64px; flex: 1; }
+.cover-row .txt { flex: 1; display: flex; flex-direction: column; gap: 36px; }
+
+html,body{margin:0;background:#2A2C33;font-family:Inter,Arial,sans-serif}
+*{animation:none!important}
+.top{position:sticky;top:0;z-index:9;display:flex;gap:16px;align-items:center;padding:12px 20px;background:#15171D;color:#F4F1EA;font-size:16px}
+.top b{font-family:'Be Vietnam Pro',Arial,sans-serif;font-size:18px;margin-right:auto}
+.top a{color:#F4F1EA;background:#C8251F;padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:600}
+.top a.alt{background:#33363F}
+.wrap{max-width:1600px;margin:0 auto;padding:24px 20px 60px;display:flex;flex-direction:column;gap:24px}
+.frame{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.scale{width:1920px;height:1080px;transform-origin:0 0;position:absolute;top:0;left:0}
+.scale>section{width:1920px;height:1080px;box-sizing:border-box}
+aside{display:none}
+</style></head><body>
+<div class="top"><b>Tube Radar — bản đồ tính năng + tách MVP</b><a href="Tube-Radar-sale.pdf">PDF sale (18 trang)</a><a class="alt" href="Tube-Radar-day-du-co-phu-luc.pdf">PDF đầy đủ (42 trang)</a></div>
+<div class="wrap"><div class="frame" id="s1"><div class="scale"><section id="cover" class="dark">
+<div class="cover-row">
+<div class="txt">
+<p class="eyebrow rise">YouTube research · chạy ngay trên máy</p>
+<h1 class="rise d1">Tube Radar</h1>
+<p class="lead rise d2" style="color:#C9CBD3;font-size:40px;line-height:1.35">Tìm video YouTube đáng làm — bằng số thật, không đoán.</p>
+<p class="rise d3" style="font-size:28px;color:#C9CBD3">Ý tưởng · Đối thủ · Video thắng · Làm video</p>
+</div>
+<svg class="viz rise d2" width="640" height="640" viewBox="0 0 640 640" role="img" aria-label="Màn hình radar: vài video được đánh dấu đỏ vì có view gấp 31, 12 và 8 lần mức thường của kênh" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><circle cx="320" cy="320" r="300" fill="none" stroke="#33363F" stroke-width="2"/><circle cx="320" cy="320" r="225" fill="none" stroke="#33363F" stroke-width="2"/><circle cx="320" cy="320" r="150" fill="none" stroke="#33363F" stroke-width="2"/><circle cx="320" cy="320" r="75" fill="none" stroke="#33363F" stroke-width="2"/><line x1="20" y1="320" x2="620" y2="320" stroke="#33363F" stroke-width="2"/><line x1="320" y1="20" x2="320" y2="620" stroke="#33363F" stroke-width="2"/><path d="M320,320 L320,20 A300,300 0 0,1 549.8,127.2 Z" fill="#C8251F" opacity="0.28"/><circle cx="150" cy="210" r="6" fill="#6B6F7A"/><circle cx="210" cy="520" r="6" fill="#6B6F7A"/><circle cx="520" cy="380" r="6" fill="#6B6F7A"/><circle cx="410" cy="560" r="6" fill="#6B6F7A"/><circle cx="110" cy="380" r="6" fill="#6B6F7A"/><circle cx="560" cy="470" r="6" fill="#6B6F7A"/><circle cx="260" cy="110" r="6" fill="#6B6F7A"/><circle cx="440" cy="300" r="6" fill="#6B6F7A"/><circle cx="180" cy="300" r="6" fill="#6B6F7A"/><circle cx="470" cy="170" r="30" fill="#C8251F" opacity="0.25"/><circle cx="470" cy="170" r="16" fill="#C8251F"/><text x="500" y="158" font-size="32" font-weight="800" fill="#FF6B5E" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">31×</text><circle cx="230" cy="410" r="27" fill="#C8251F" opacity="0.25"/><circle cx="230" cy="410" r="13" fill="#C8251F"/><text x="257" y="398" font-size="32" font-weight="800" fill="#FF6B5E" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">12×</text><circle cx="420" cy="470" r="25" fill="#C8251F" opacity="0.25"/><circle cx="420" cy="470" r="11" fill="#C8251F"/><text x="445" y="458" font-size="32" font-weight="800" fill="#FF6B5E" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">8×</text><circle cx="320" cy="320" r="9" fill="#F4F1EA"/></svg>
+</div>
+<aside>Deck vẽ lại 09/12/2026 theo code repo tube-radar (origin/main bb5df4a). Các chấm 31×, 12×, 8× là ví dụ minh hoạ.</aside>
+</section>
+</div></div><div class="frame" id="s2"><div class="scale"><section id="problem">
+<p class="eyebrow">Vấn đề</p>
+<h2>Làm YouTube: khó nhất là chọn đúng video để làm</h2>
+<div class="rows rise d1"><div class="prow"><svg class="viz" width="104" height="104" viewBox="0 0 104 104" role="img" aria-label="Nhiều video" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><rect x="4" y="10" width="26" height="20" rx="4" fill="#D9D3C6"/><rect x="36" y="10" width="26" height="20" rx="4" fill="#D9D3C6"/><rect x="68" y="10" width="26" height="20" rx="4" fill="#D9D3C6"/><rect x="4" y="38" width="26" height="20" rx="4" fill="#D9D3C6"/><rect x="36" y="38" width="26" height="20" rx="4" fill="#D9D3C6"/><rect x="68" y="38" width="26" height="20" rx="4" fill="#D9D3C6"/><rect x="4" y="66" width="26" height="20" rx="4" fill="#D9D3C6"/><rect x="36" y="66" width="26" height="20" rx="4" fill="#D9D3C6"/><rect x="68" y="66" width="26" height="20" rx="4" fill="#D9D3C6"/><text x="52" y="78" font-size="64" font-weight="800" fill="#C8251F" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">?</text></svg><div class="txt"><h3>Quá nhiều video — chủ đề nào còn chỗ?</h3><p>Gõ “cà phê” ra hàng nghìn video. Cái nào người xem đang thèm, cái nào đã bão hoà?</p></div></div><div class="prow"><svg class="viz" width="104" height="104" viewBox="0 0 104 104" role="img" aria-label="Kênh lớn và kênh nhỏ" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><circle cx="40" cy="56" r="36" fill="#17181D"/><circle cx="86" cy="76" r="16" fill="#C8251F"/></svg><div class="txt"><h3>Không biết học kênh nào</h3><p>Kênh triệu sub thắng nhờ tên tuổi. Cần thấy kênh nhỏ mà vẫn nổ — đó mới là công thức học được.</p></div></div><div class="prow"><svg class="viz" width="104" height="104" viewBox="0 0 104 104" role="img" aria-label="Đồng hồ" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><circle cx="52" cy="52" r="42" fill="none" stroke="#17181D" stroke-width="7"/><line x1="52" y1="52" x2="52" y2="24" stroke="#17181D" stroke-width="7"/><line x1="52" y1="52" x2="74" y2="62" stroke="#C8251F" stroke-width="7"/></svg><div class="txt"><h3>Chọn sai chủ đề = mất trắng cả tuần</h3><p>Một video mất nhiều ngày làm. Đoán sai là công sức đổ đi.</p></div></div></div>
+</section>
+</div></div><div class="frame" id="s3"><div class="scale"><section id="answers" class="paper">
+<p class="eyebrow">Tube Radar làm gì</p>
+<h2>4 câu hỏi, 4 chặng — đi từ ý tưởng tới video</h2>
+<svg class="viz rise d1" width="1664" height="400" viewBox="0 0 1664 400" role="img" aria-label="Bốn câu hỏi nối tiếp: Ý tưởng, Đối thủ, Video thắng, Làm video" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><line x1="342" y1="150" x2="484" y2="150" stroke="#DAD4C8" stroke-width="6" marker-end="url(#ah)"/><circle cx="208" cy="150" r="120" fill="#C8251F"/><circle cx="208" cy="136" r="38" fill="none" stroke="#FBFAF7" stroke-width="8"/><rect x="190" y="180" width="36" height="22" rx="4" fill="#FBFAF7"/><circle cx="296" cy="60" r="28" fill="#F7F5F0" stroke="#17181D" stroke-width="3"/><text x="296" y="70" font-size="28" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">1</text><text x="208" y="330" font-size="38" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Ý tưởng</text><text x="208" y="376" font-size="28" font-weight="400" fill="#4A4D57" text-anchor="middle">Nên làm chủ đề gì?</text><line x1="758" y1="150" x2="900" y2="150" stroke="#DAD4C8" stroke-width="6" marker-end="url(#ah)"/><circle cx="624" cy="150" r="120" fill="#C8251F"/><circle cx="602" cy="128" r="20" fill="#FBFAF7"/><circle cx="652" cy="136" r="15" fill="#FBFAF7"/><path d="M562,195 Q602,142 642,195 Z" fill="#FBFAF7"/><path d="M628,195 Q652,154 680,195 Z" fill="#FBFAF7"/><circle cx="712" cy="60" r="28" fill="#F7F5F0" stroke="#17181D" stroke-width="3"/><text x="712" y="70" font-size="28" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">2</text><text x="624" y="330" font-size="38" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Đối thủ</text><text x="624" y="376" font-size="28" font-weight="400" fill="#4A4D57" text-anchor="middle">Học kênh nào?</text><line x1="1174" y1="150" x2="1316" y2="150" stroke="#DAD4C8" stroke-width="6" marker-end="url(#ah)"/><circle cx="1040" cy="150" r="120" fill="#C8251F"/><rect x="988" y="114" width="104" height="72" rx="16" fill="none" stroke="#FBFAF7" stroke-width="8"/><path d="M1028,132 L1062,150 L1028,168 Z" fill="#FBFAF7"/><circle cx="1128" cy="60" r="28" fill="#F7F5F0" stroke="#17181D" stroke-width="3"/><text x="1128" y="70" font-size="28" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">3</text><text x="1040" y="330" font-size="38" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Video thắng</text><text x="1040" y="376" font-size="28" font-weight="400" fill="#4A4D57" text-anchor="middle">Video nào đang nổ?</text><circle cx="1456" cy="150" r="120" fill="#17181D"/><rect x="1404" y="110" width="104" height="80" rx="8" fill="none" stroke="#FBFAF7" stroke-width="8"/><rect x="1416" y="120" width="12" height="10" rx="0" fill="#FBFAF7"/><rect x="1416" y="170" width="12" height="10" rx="0" fill="#FBFAF7"/><rect x="1440" y="120" width="12" height="10" rx="0" fill="#FBFAF7"/><rect x="1440" y="170" width="12" height="10" rx="0" fill="#FBFAF7"/><rect x="1464" y="120" width="12" height="10" rx="0" fill="#FBFAF7"/><rect x="1464" y="170" width="12" height="10" rx="0" fill="#FBFAF7"/><rect x="1488" y="120" width="12" height="10" rx="0" fill="#FBFAF7"/><rect x="1488" y="170" width="12" height="10" rx="0" fill="#FBFAF7"/><circle cx="1544" cy="60" r="28" fill="#F7F5F0" stroke="#17181D" stroke-width="3"/><text x="1544" y="70" font-size="28" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">4</text><text x="1456" y="330" font-size="38" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Làm video</text><text x="1456" y="376" font-size="28" font-weight="400" fill="#4A4D57" text-anchor="middle">Làm ra video thế nào?</text></svg>
+<p class="callout rise d3">Mỗi câu hỏi: gõ 1 chủ đề hoặc dán 1 link → khoảng 30 giây đến 3 phút là có kết quả.</p>
+</section>
+</div></div><div class="frame" id="s4"><div class="scale"><section id="how">
+<p class="eyebrow">Cách hoạt động</p>
+<h2>Dữ liệu thật vào → nhãn rõ ràng ra</h2>
+<svg class="viz rise d1" width="1664" height="540" viewBox="0 0 1664 540" role="img" aria-label="Dữ liệu từ YouTube, Google Trends, phụ đề đi vào lõi tính số rồi ra nhãn Nên làm, Thử, Bỏ" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><rect x="0" y="40" width="400" height="120" rx="60" fill="#EFEBE3"/><text x="200" y="94" font-size="32" font-weight="700" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">YouTube</text><text x="200" y="132" font-size="24" font-weight="400" fill="#4A4D57" text-anchor="middle">tìm · kênh · video</text><path d="M410,100 C520,100 520,280 600,280" fill="none" stroke="#DAD4C8" stroke-width="6" marker-end="url(#ah)"/><rect x="0" y="210" width="400" height="120" rx="60" fill="#EFEBE3"/><text x="200" y="264" font-size="32" font-weight="700" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Google Trends</text><text x="200" y="302" font-size="24" font-weight="400" fill="#4A4D57" text-anchor="middle">theo nước, từ 2008</text><path d="M410,270 C520,270 520,280 600,280" fill="none" stroke="#DAD4C8" stroke-width="6" marker-end="url(#ah)"/><rect x="0" y="380" width="400" height="120" rx="60" fill="#EFEBE3"/><text x="200" y="434" font-size="32" font-weight="700" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Phụ đề + comment</text><text x="200" y="472" font-size="24" font-weight="400" fill="#4A4D57" text-anchor="middle">lời thật trong video</text><path d="M410,440 C520,440 520,280 600,280" fill="none" stroke="#DAD4C8" stroke-width="6" marker-end="url(#ah)"/><rect x="620" y="70" width="440" height="420" rx="28" fill="#17181D"/><text x="840" y="140" font-size="38" font-weight="800" fill="#F4F1EA" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Lõi tính số</text><rect x="660" y="180" width="360" height="70" rx="35" fill="#2A2C33"/><text x="840" y="226" font-size="32" font-weight="800" fill="#FF6B5E" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">× kênh</text><rect x="660" y="276" width="360" height="70" rx="35" fill="#2A2C33"/><text x="840" y="322" font-size="32" font-weight="800" fill="#FF6B5E" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">view ÷ sub</text><rect x="660" y="372" width="360" height="70" rx="35" fill="#2A2C33"/><text x="840" y="418" font-size="32" font-weight="800" fill="#FF6B5E" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">view mỗi giờ</text><line x1="1076" y1="280" x2="1220" y2="280" stroke="#DAD4C8" stroke-width="6" marker-end="url(#ah)"/><rect x="1240" y="40" width="424" height="120" rx="60" fill="#DDF1E5"/><text x="1452" y="94" font-size="34" font-weight="800" fill="#1E7A46" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Nên làm</text><text x="1452" y="132" font-size="24" font-weight="400" fill="#4A4D57" text-anchor="middle">có cầu, ít người làm</text><rect x="1240" y="210" width="424" height="120" rx="60" fill="#FFF1D6"/><text x="1452" y="264" font-size="34" font-weight="800" fill="#8A5A00" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Thử</text><text x="1452" y="302" font-size="24" font-weight="400" fill="#4A4D57" text-anchor="middle">có cầu, cạnh tranh vừa</text><rect x="1240" y="380" width="424" height="120" rx="60" fill="#EFEBE3"/><text x="1452" y="434" font-size="34" font-weight="800" fill="#4A4D57" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Bỏ</text><text x="1452" y="472" font-size="24" font-weight="400" fill="#4A4D57" text-anchor="middle">quá rộng hoặc lệch ý</text></svg>
+<p class="note rise d3">Số do app tự tính từ dữ liệu thật trên máy bạn. AI (nếu bật) chỉ viết chữ, không bịa số.</p>
+</section>
+</div></div><div class="frame" id="s5"><div class="scale"><section id="metric">
+<p class="eyebrow">Con số cốt lõi</p>
+<h2>“× kênh”: một con số nói lên video nào đang nổ</h2>
+<svg class="viz rise d1" width="1664" height="500" viewBox="0 0 1664 500" role="img" aria-label="Biểu đồ cột: 9 video quanh 50 nghìn view, 1 video 600 nghìn view, gấp 12 lần mức thường của kênh" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><line x1="60" y1="440" x2="1640" y2="440" stroke="#4A4D57" stroke-width="3"/><rect x="80" y="414.8" width="120" height="25.2" rx="8" fill="#C9C2B3"/><rect x="236" y="407.0" width="120" height="33.0" rx="8" fill="#C9C2B3"/><rect x="392" y="417.2" width="120" height="22.8" rx="8" fill="#C9C2B3"/><rect x="548" y="403.4" width="120" height="36.6" rx="8" fill="#C9C2B3"/><rect x="704" y="411.8" width="120" height="28.2" rx="8" fill="#C9C2B3"/><rect x="860" y="410.0" width="120" height="30.0" rx="8" fill="#C9C2B3"/><rect x="1016" y="80.0" width="120" height="360.0" rx="8" fill="#C8251F"/><text x="1076" y="62.0" font-size="30" font-weight="800" fill="#C8251F" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">600K view</text><text x="1076" y="180.0" font-size="48" font-weight="800" fill="#FBFAF7" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">12×</text><rect x="1172" y="413.6" width="120" height="26.4" rx="8" fill="#C9C2B3"/><rect x="1328" y="408.8" width="120" height="31.2" rx="8" fill="#C9C2B3"/><rect x="1484" y="410.6" width="120" height="29.4" rx="8" fill="#C9C2B3"/><line x1="60" y1="410" x2="1640" y2="410" stroke="#17181D" stroke-width="3" stroke-dasharray="12 10"/><text x="1640" y="394" font-size="26" font-weight="700" fill="#17181D" text-anchor="end">mức thường của kênh: 50K view</text><text x="1170" y="140" font-size="34" font-weight="800" fill="#17181D" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">= gấp 12 lần mức thường</text><text x="1170" y="184" font-size="28" font-weight="400" fill="#4A4D57" text-anchor="start">của chính kênh này</text><text x="80" y="488" font-size="24" font-weight="400" fill="#4A4D57" text-anchor="start">10 video gần nhất của 1 kênh · ví dụ minh hoạ</text></svg>
+<p class="lead rise d3">Video gấp nhiều lần mức thường của <b>chính kênh đó</b> → chủ đề đang được người xem thèm, không phải nhờ kênh to.</p>
+</section>
+</div></div><div class="frame" id="s6"><div class="scale"><section id="dashboard" class="paper">
+<p class="eyebrow">Màn đầu tiên</p>
+<h2>Dashboard: hôm nay YouTube nước bạn đang hot gì</h2>
+<svg class="viz rise d1" width="1664" height="560" viewBox="0 0 1664 560" role="img" aria-label="Mô phỏng Dashboard với 4 ô: chủ đề đang trend, video bùng nổ, kênh đang lên, keyword đang tăng" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><rect x="2" y="2" width="1660" height="556" rx="24" fill="#FBFAF7" stroke="#DAD4C8" stroke-width="3"/><rect x="2" y="2" width="1660" height="64" rx="24" fill="#EFEBE3"/><rect x="2" y="40" width="1660" height="26" rx="0" fill="#EFEBE3"/><circle cx="40" cy="34" r="9" fill="#E0675F"/><circle cx="70" cy="34" r="9" fill="#E8B64C"/><circle cx="100" cy="34" r="9" fill="#6BBF6A"/><text x="150" y="44" font-size="26" font-weight="700" fill="#17181D" text-anchor="start">Dashboard · Việt Nam · tuần này</text><rect x="30" y="90" width="787" height="210" rx="16" fill="#F7F5F0" stroke="#DAD4C8" stroke-width="2"/><text x="58" y="136" font-size="28" font-weight="700" fill="#17181D" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Chủ đề đang trend</text><rect x="847" y="90" width="787" height="210" rx="16" fill="#F7F5F0" stroke="#DAD4C8" stroke-width="2"/><text x="875" y="136" font-size="28" font-weight="700" fill="#17181D" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Video bùng nổ</text><rect x="30" y="320" width="787" height="210" rx="16" fill="#F7F5F0" stroke="#DAD4C8" stroke-width="2"/><text x="58" y="366" font-size="28" font-weight="700" fill="#17181D" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Kênh đang lên</text><rect x="847" y="320" width="787" height="210" rx="16" fill="#F7F5F0" stroke="#DAD4C8" stroke-width="2"/><text x="875" y="366" font-size="28" font-weight="700" fill="#17181D" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Keyword đang tăng</text><rect x="58" y="162" width="520" height="20" rx="10" fill="#C8251F"/><rect x="58" y="194" width="430" height="20" rx="10" fill="#C9C2B3"/><rect x="58" y="226" width="360" height="20" rx="10" fill="#C9C2B3"/><rect x="58" y="258" width="300" height="20" rx="10" fill="#C9C2B3"/><rect x="630" y="110" width="160" height="40" rx="20" fill="#FBE3E1"/><text x="710" y="138" font-size="24" font-weight="700" fill="#C8251F" text-anchor="middle">6 nên đuổi</text><rect x="875" y="160" width="166" height="118" rx="12" fill="#D9D3C6" stroke="#C8251F" stroke-width="6"/><path d="M944.0,201.0 L978.0,219.0 L944.0,237.0 Z" fill="#FBFAF7"/><rect x="885" y="170" width="78" height="40" rx="20" fill="#C8251F"/><text x="924.0" y="199" font-size="26" font-weight="700" fill="#FBFAF7" text-anchor="middle">41×</text><rect x="1061" y="160" width="166" height="118" rx="12" fill="#D9D3C6" stroke="#C8251F" stroke-width="6"/><path d="M1130.0,201.0 L1164.0,219.0 L1130.0,237.0 Z" fill="#FBFAF7"/><rect x="1071" y="170" width="78" height="40" rx="20" fill="#C8251F"/><text x="1110.0" y="199" font-size="26" font-weight="700" fill="#FBFAF7" text-anchor="middle">18×</text><rect x="1247" y="160" width="166" height="118" rx="12" fill="#D9D3C6" stroke="#C8251F" stroke-width="6"/><path d="M1316.0,201.0 L1350.0,219.0 L1316.0,237.0 Z" fill="#FBFAF7"/><rect x="1257" y="170" width="62" height="40" rx="20" fill="#C8251F"/><text x="1288.0" y="199" font-size="26" font-weight="700" fill="#FBFAF7" text-anchor="middle">9×</text><rect x="1433" y="160" width="166" height="118" rx="12" fill="#D9D3C6" stroke="#C8251F" stroke-width="6"/><path d="M1502.0,201.0 L1536.0,219.0 L1502.0,237.0 Z" fill="#FBFAF7"/><rect x="1443" y="170" width="62" height="40" rx="20" fill="#C8251F"/><text x="1474.0" y="199" font-size="26" font-weight="700" fill="#FBFAF7" text-anchor="middle">6×</text><polyline points="70,500 190,485 310,470 430,440 550,410 670,390" fill="none" stroke="#C8251F" stroke-width="6"/><circle cx="590" cy="480" r="22" fill="#17181D"/><circle cx="650" cy="480" r="22" fill="#C8251F"/><circle cx="710" cy="480" r="22" fill="#1F5FAF"/><rect x="875" y="396" width="420" height="20" rx="10" fill="#C9C2B3"/><path d="M1317,416 l14,-22 l14,22 Z" fill="#1E7A46"/><rect x="875" y="436" width="360" height="20" rx="10" fill="#C9C2B3"/><path d="M1257,456 l14,-22 l14,22 Z" fill="#1E7A46"/><rect x="875" y="476" width="300" height="20" rx="10" fill="#C9C2B3"/><path d="M1197,496 l14,-22 l14,22 Z" fill="#1E7A46"/></svg>
+<p class="lead rise d3">Mở app là thấy thị trường 1 nước hôm nay — không cần gõ gì.</p>
+</section>
+</div></div><div class="frame" id="s7"><div class="scale"><section id="ideas-v">
+<p class="eyebrow">Chặng 1 · Ý tưởng</p>
+<h2>Gõ 1 chủ đề → biết keyword nào nên làm</h2>
+<svg class="viz rise d1" width="1664" height="520" viewBox="0 0 1664 520" role="img" aria-label="Từ chủ đề cà phê tại nhà ra 5 keyword, mỗi keyword có nhãn HOT, Có cửa, Đông hoặc Bỏ" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><text x="0" y="196" font-size="24" font-weight="700" fill="#4A4D57" text-anchor="start">Bạn gõ:</text><rect x="0" y="210" width="380" height="100" rx="50" fill="#17181D"/><text x="190" y="272" font-size="32" font-weight="700" fill="#F4F1EA" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">cà phê tại nhà</text><path d="M384,260 C470,260 450,50 520,50" fill="none" stroke="#DAD4C8" stroke-width="5"/><rect x="520" y="10" width="760" height="80" rx="40" fill="#EFEBE3"/><text x="556" y="60" font-size="30" font-weight="600" fill="#17181D" text-anchor="start">cold brew at home</text><rect x="1300" y="20" width="260" height="60" rx="30" fill="#C8251F"/><text x="1430" y="60" font-size="26" font-weight="800" fill="#FBFAF7" text-anchor="middle">HOT</text><path d="M384,260 C470,260 450,150 520,150" fill="none" stroke="#DAD4C8" stroke-width="5"/><rect x="520" y="110" width="760" height="80" rx="40" fill="#EFEBE3"/><text x="556" y="160" font-size="30" font-weight="600" fill="#17181D" text-anchor="start">latte không cần máy</text><rect x="1300" y="120" width="260" height="60" rx="30" fill="#DDF1E5"/><text x="1430" y="160" font-size="26" font-weight="800" fill="#1E7A46" text-anchor="middle">Có cửa</text><path d="M384,260 C470,260 450,250 520,250" fill="none" stroke="#DAD4C8" stroke-width="5"/><rect x="520" y="210" width="760" height="80" rx="40" fill="#EFEBE3"/><text x="556" y="260" font-size="30" font-weight="600" fill="#17181D" text-anchor="start">pour over cho người mới</text><rect x="1300" y="220" width="260" height="60" rx="30" fill="#DDF1E5"/><text x="1430" y="260" font-size="26" font-weight="800" fill="#1E7A46" text-anchor="middle">Có cửa</text><path d="M384,260 C470,260 450,350 520,350" fill="none" stroke="#DAD4C8" stroke-width="5"/><rect x="520" y="310" width="760" height="80" rx="40" fill="#EFEBE3"/><text x="556" y="360" font-size="30" font-weight="600" fill="#17181D" text-anchor="start">espresso machine review</text><rect x="1300" y="320" width="260" height="60" rx="30" fill="#FFF1D6"/><text x="1430" y="360" font-size="26" font-weight="800" fill="#8A5A00" text-anchor="middle">Đông</text><path d="M384,260 C470,260 450,450 520,450" fill="none" stroke="#DAD4C8" stroke-width="5"/><rect x="520" y="410" width="760" height="80" rx="40" fill="#EFEBE3"/><text x="556" y="460" font-size="30" font-weight="600" fill="#17181D" text-anchor="start">coffee</text><rect x="1300" y="420" width="260" height="60" rx="30" fill="#EFEBE3"/><text x="1430" y="460" font-size="26" font-weight="800" fill="#4A4D57" text-anchor="middle">Bỏ — quá rộng</text><text x="1664" y="510" font-size="24" font-weight="400" fill="#4A4D57" text-anchor="end">ví dụ minh hoạ</text></svg>
+<div class="chips rise d2"><span class="lbl">6 cách vào:</span><span class="chip">Kênh từ số 0</span><span class="chip">Niche Explorer</span><span class="chip">Long-tail</span><span class="chip">Trend theo nước</span><span class="chip">Bản đồ thế giới</span><span class="chip">Tìm ngách</span></div>
+</section>
+</div></div><div class="frame" id="s8"><div class="scale"><section id="rivals-v" class="paper">
+<p class="eyebrow">Chặng 2 · Đối thủ</p>
+<h2>Tìm kênh nhỏ mà đang nổ — công thức học được</h2>
+<svg class="viz rise d1" width="1664" height="520" viewBox="0 0 1664 520" role="img" aria-label="Biểu đồ chấm: trục ngang số sub, trục dọc view mỗi video; 3 kênh nhỏ có view lớn được tô đỏ" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><line x1="120" y1="470" x2="1620" y2="470" stroke="#4A4D57" stroke-width="3" marker-end="url(#ahd)"/><line x1="120" y1="470" x2="120" y2="20" stroke="#4A4D57" stroke-width="3" marker-end="url(#ahd)"/><text x="1620" y="512" font-size="26" font-weight="700" fill="#4A4D57" text-anchor="end">Số sub →</text><text x="140" y="22" font-size="26" font-weight="700" fill="#4A4D57" text-anchor="start">View mỗi video ↑</text><rect x="130" y="50" width="520" height="220" rx="18" fill="#FBE3E1"/><text x="160" y="98" font-size="30" font-weight="800" fill="#C8251F" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Vùng nên học:</text><text x="160" y="136" font-size="28" font-weight="600" fill="#C8251F" text-anchor="start">kênh nhỏ, view lớn</text><circle cx="260" cy="430" r="10" fill="#C9C2B3"/><circle cx="330" cy="410" r="9" fill="#C9C2B3"/><circle cx="420" cy="420" r="11" fill="#C9C2B3"/><circle cx="520" cy="395" r="10" fill="#C9C2B3"/><circle cx="600" cy="380" r="12" fill="#C9C2B3"/><circle cx="700" cy="360" r="12" fill="#C9C2B3"/><circle cx="760" cy="400" r="10" fill="#C9C2B3"/><circle cx="860" cy="330" r="14" fill="#C9C2B3"/><circle cx="940" cy="350" r="12" fill="#C9C2B3"/><circle cx="1020" cy="300" r="16" fill="#C9C2B3"/><circle cx="1100" cy="320" r="14" fill="#C9C2B3"/><circle cx="1180" cy="260" r="18" fill="#C9C2B3"/><circle cx="1260" cy="280" r="16" fill="#C9C2B3"/><circle cx="1340" cy="210" r="22" fill="#C9C2B3"/><circle cx="1420" cy="170" r="26" fill="#C9C2B3"/><circle cx="1500" cy="120" r="30" fill="#C9C2B3"/><circle cx="1560" cy="90" r="34" fill="#C9C2B3"/><circle cx="380" cy="440" r="9" fill="#C9C2B3"/><circle cx="640" cy="430" r="9" fill="#C9C2B3"/><text x="1520" y="196" font-size="26" font-weight="600" fill="#4A4D57" text-anchor="end">kênh lớn — khó đua</text><circle cx="250" cy="200" r="28" fill="#C8251F" opacity="0.22"/><circle cx="250" cy="200" r="16" fill="#C8251F"/><circle cx="380" cy="170" r="30" fill="#C8251F" opacity="0.22"/><circle cx="380" cy="170" r="18" fill="#C8251F"/><circle cx="540" cy="230" r="28" fill="#C8251F" opacity="0.22"/><circle cx="540" cy="230" r="16" fill="#C8251F"/><line x1="400" y1="170" x2="700" y2="120" stroke="#C8251F" stroke-width="3"/><rect x="700" y="90" width="330" height="64" rx="32" fill="#C8251F"/><text x="865" y="132" font-size="26" font-weight="700" fill="#FBFAF7" text-anchor="middle">3K sub · 400K view</text><text x="1620" y="450" font-size="24" font-weight="400" fill="#4A4D57" text-anchor="end">ví dụ minh hoạ</text></svg>
+<div class="chips rise d2"><span class="lbl">6 việc:</span><span class="chip">Săn kênh nhỏ view nổ</span><span class="chip">Soi 1 kênh</span><span class="chip">So kênh</span><span class="chip">Kênh đang lên</span><span class="chip">Theo dõi đối thủ</span><span class="chip">Luật tự đặt</span></div>
+</section>
+</div></div><div class="frame" id="s9"><div class="scale"><section id="videos-v">
+<p class="eyebrow">Chặng 3 · Video thắng</p>
+<h2>Video nào đang nổ — và vì sao nó nổ</h2>
+<svg class="viz rise d1" width="1664" height="510" viewBox="0 0 1664 510" role="img" aria-label="Lưới 8 video có nhãn gấp bao nhiêu lần kênh; 4 video gấp từ 6 đến 31 lần được tô đỏ; bên phải là khung soi 1 video" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><rect x="0" y="10" width="240" height="135" rx="12" fill="#D9D3C6" stroke="#C8251F" stroke-width="6"/><path d="M106.0,59.5 L140.0,77.5 L106.0,95.5 Z" fill="#FBFAF7"/><rect x="10" y="20" width="78" height="40" rx="20" fill="#C8251F"/><text x="49.0" y="49" font-size="26" font-weight="700" fill="#FBFAF7" text-anchor="middle">31×</text><rect x="0" y="162" width="220" height="16" rx="8" fill="#C9C2B3"/><rect x="0" y="190" width="150" height="16" rx="8" fill="#DAD4C8"/><rect x="264" y="10" width="240" height="135" rx="12" fill="#D9D3C6" stroke="#C8251F" stroke-width="6"/><path d="M370.0,59.5 L404.0,77.5 L370.0,95.5 Z" fill="#FBFAF7"/><rect x="274" y="20" width="78" height="40" rx="20" fill="#C8251F"/><text x="313.0" y="49" font-size="26" font-weight="700" fill="#FBFAF7" text-anchor="middle">12×</text><rect x="264" y="162" width="220" height="16" rx="8" fill="#C9C2B3"/><rect x="264" y="190" width="150" height="16" rx="8" fill="#DAD4C8"/><rect x="528" y="10" width="240" height="135" rx="12" fill="#D9D3C6"/><path d="M634.0,59.5 L668.0,77.5 L634.0,95.5 Z" fill="#FBFAF7"/><rect x="538" y="20" width="94" height="40" rx="20" fill="#6B6F7A"/><text x="585.0" y="49" font-size="26" font-weight="700" fill="#FBFAF7" text-anchor="middle">1.1×</text><rect x="528" y="162" width="220" height="16" rx="8" fill="#C9C2B3"/><rect x="528" y="190" width="150" height="16" rx="8" fill="#DAD4C8"/><rect x="792" y="10" width="240" height="135" rx="12" fill="#D9D3C6" stroke="#C8251F" stroke-width="6"/><path d="M898.0,59.5 L932.0,77.5 L898.0,95.5 Z" fill="#FBFAF7"/><rect x="802" y="20" width="62" height="40" rx="20" fill="#C8251F"/><text x="833.0" y="49" font-size="26" font-weight="700" fill="#FBFAF7" text-anchor="middle">8×</text><rect x="792" y="162" width="220" height="16" rx="8" fill="#C9C2B3"/><rect x="792" y="190" width="150" height="16" rx="8" fill="#DAD4C8"/><rect x="0" y="260" width="240" height="135" rx="12" fill="#D9D3C6"/><path d="M106.0,309.5 L140.0,327.5 L106.0,345.5 Z" fill="#FBFAF7"/><rect x="10" y="270" width="94" height="40" rx="20" fill="#6B6F7A"/><text x="57.0" y="299" font-size="26" font-weight="700" fill="#FBFAF7" text-anchor="middle">0.9×</text><rect x="0" y="412" width="220" height="16" rx="8" fill="#C9C2B3"/><rect x="0" y="440" width="150" height="16" rx="8" fill="#DAD4C8"/><rect x="264" y="260" width="240" height="135" rx="12" fill="#D9D3C6" stroke="#C8251F" stroke-width="6"/><path d="M370.0,309.5 L404.0,327.5 L370.0,345.5 Z" fill="#FBFAF7"/><rect x="274" y="270" width="62" height="40" rx="20" fill="#C8251F"/><text x="305.0" y="299" font-size="26" font-weight="700" fill="#FBFAF7" text-anchor="middle">6×</text><rect x="264" y="412" width="220" height="16" rx="8" fill="#C9C2B3"/><rect x="264" y="440" width="150" height="16" rx="8" fill="#DAD4C8"/><rect x="528" y="260" width="240" height="135" rx="12" fill="#D9D3C6"/><path d="M634.0,309.5 L668.0,327.5 L634.0,345.5 Z" fill="#FBFAF7"/><rect x="538" y="270" width="94" height="40" rx="20" fill="#6B6F7A"/><text x="585.0" y="299" font-size="26" font-weight="700" fill="#FBFAF7" text-anchor="middle">1.4×</text><rect x="528" y="412" width="220" height="16" rx="8" fill="#C9C2B3"/><rect x="528" y="440" width="150" height="16" rx="8" fill="#DAD4C8"/><rect x="792" y="260" width="240" height="135" rx="12" fill="#D9D3C6"/><path d="M898.0,309.5 L932.0,327.5 L898.0,345.5 Z" fill="#FBFAF7"/><rect x="802" y="270" width="94" height="40" rx="20" fill="#6B6F7A"/><text x="849.0" y="299" font-size="26" font-weight="700" fill="#FBFAF7" text-anchor="middle">0.7×</text><rect x="792" y="412" width="220" height="16" rx="8" fill="#C9C2B3"/><rect x="792" y="440" width="150" height="16" rx="8" fill="#DAD4C8"/><rect x="1100" y="10" width="564" height="490" rx="22" fill="#17181D"/><text x="1140" y="68" font-size="34" font-weight="800" fill="#F4F1EA" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Soi 1 video</text><text x="1140" y="128" font-size="24" font-weight="400" fill="#C9CBD3" text-anchor="start">View mỗi giờ</text><text x="1140" y="178" font-size="40" font-weight="800" fill="#F4F1EA" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">2.400</text><text x="1140" y="248" font-size="24" font-weight="400" fill="#C9CBD3" text-anchor="start">× kênh</text><text x="1140" y="298" font-size="40" font-weight="800" fill="#FF6B5E" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">31×</text><text x="1140" y="368" font-size="24" font-weight="400" fill="#C9CBD3" text-anchor="start">Hook 30 giây đầu</text><text x="1140" y="418" font-size="30" font-weight="800" fill="#F4F1EA" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">lấy từ phụ đề thật</text><text x="1140" y="486" font-size="24" font-weight="400" fill="#C9CBD3" text-anchor="start">ví dụ minh hoạ</text></svg>
+<div class="chips rise d2"><span class="lbl">3 việc:</span><span class="chip">Video vượt trội</span><span class="chip">Soi 1 video</span><span class="chip">So 2–5 video</span></div>
+</section>
+</div></div><div class="frame" id="s10"><div class="scale"><section id="studio" class="paper">
+<p class="eyebrow">Chặng 4 · Làm video</p>
+<h2>Studio: từ video thắng ra video của bạn trong 5 bước</h2>
+<svg class="viz rise d1" width="1664" height="420" viewBox="0 0 1664 420" role="img" aria-label="Dải phim 5 khung: Khuôn, Kịch bản, Storyboard có AI; Giọng; Render ra MP4" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><rect x="0" y="30" width="1664" height="270" rx="22" fill="#17181D"/><rect x="24" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="24" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="85" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="85" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="146" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="146" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="207" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="207" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="268" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="268" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="329" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="329" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="390" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="390" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="451" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="451" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="512" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="512" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="573" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="573" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="634" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="634" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="695" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="695" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="756" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="756" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="817" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="817" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="878" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="878" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="939" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="939" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1000" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1000" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1061" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1061" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1122" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1122" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1183" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1183" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1244" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1244" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1305" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1305" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1366" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1366" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1427" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1427" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1488" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1488" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1549" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1549" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1610" y="44" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="1610" y="270" width="26" height="16" rx="4" fill="#3A3D46"/><rect x="30" y="76" width="290" height="180" rx="14" fill="#2A2C33"/><rect x="121" y="120" width="50" height="42" rx="6" fill="#6B6F7A"/><rect x="179" y="120" width="50" height="42" rx="6" fill="#6B6F7A"/><rect x="121" y="170" width="50" height="42" rx="6" fill="#6B6F7A"/><rect x="179" y="170" width="50" height="42" rx="6" fill="#6B6F7A"/><rect x="226" y="88" width="82" height="40" rx="20" fill="#C8251F"/><text x="267" y="116" font-size="24" font-weight="800" fill="#FBFAF7" text-anchor="middle">✦ AI</text><text x="175" y="360" font-size="34" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Khuôn</text><text x="175" y="402" font-size="26" font-weight="400" fill="#4A4D57" text-anchor="middle">video mẫu đang thắng</text><rect x="360" y="76" width="290" height="180" rx="14" fill="#2A2C33"/><rect x="435" y="120" width="140" height="12" rx="6" fill="#6B6F7A"/><rect x="435" y="144" width="120" height="12" rx="6" fill="#6B6F7A"/><rect x="435" y="168" width="140" height="12" rx="6" fill="#6B6F7A"/><rect x="435" y="192" width="90" height="12" rx="6" fill="#6B6F7A"/><rect x="556" y="88" width="82" height="40" rx="20" fill="#C8251F"/><text x="597" y="116" font-size="24" font-weight="800" fill="#FBFAF7" text-anchor="middle">✦ AI</text><text x="505" y="360" font-size="34" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Kịch bản</text><text x="505" y="402" font-size="26" font-weight="400" fill="#4A4D57" text-anchor="middle">lời từng cảnh</text><rect x="690" y="76" width="290" height="180" rx="14" fill="#2A2C33"/><rect x="739" y="136" width="58" height="60" rx="6" fill="#6B6F7A"/><rect x="805" y="136" width="58" height="60" rx="6" fill="#6B6F7A"/><rect x="871" y="136" width="58" height="60" rx="6" fill="#6B6F7A"/><rect x="886" y="88" width="82" height="40" rx="20" fill="#C8251F"/><text x="927" y="116" font-size="24" font-weight="800" fill="#FBFAF7" text-anchor="middle">✦ AI</text><text x="835" y="360" font-size="34" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Storyboard</text><text x="835" y="402" font-size="26" font-weight="400" fill="#4A4D57" text-anchor="middle">hình từng cảnh</text><rect x="1020" y="76" width="290" height="180" rx="14" fill="#2A2C33"/><rect x="1081" y="156.0" width="10" height="20" rx="5" fill="#FF6B5E"/><rect x="1101" y="141.0" width="10" height="50" rx="5" fill="#FF6B5E"/><rect x="1121" y="126.0" width="10" height="80" rx="5" fill="#FF6B5E"/><rect x="1141" y="146.0" width="10" height="40" rx="5" fill="#FF6B5E"/><rect x="1161" y="121.0" width="10" height="90" rx="5" fill="#FF6B5E"/><rect x="1181" y="136.0" width="10" height="60" rx="5" fill="#FF6B5E"/><rect x="1201" y="151.0" width="10" height="30" rx="5" fill="#FF6B5E"/><rect x="1221" y="131.0" width="10" height="70" rx="5" fill="#FF6B5E"/><rect x="1241" y="146.0" width="10" height="40" rx="5" fill="#FF6B5E"/><text x="1165" y="360" font-size="34" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Giọng</text><text x="1165" y="402" font-size="26" font-weight="400" fill="#4A4D57" text-anchor="middle">đọc ngay trên máy</text><rect x="1350" y="76" width="290" height="180" rx="14" fill="#2A2C33"/><circle cx="1495" cy="166" r="52" fill="#C8251F"/><path d="M1479,142 L1521,166 L1479,190 Z" fill="#FBFAF7"/><text x="1495" y="360" font-size="34" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Render</text><text x="1495" y="402" font-size="26" font-weight="400" fill="#4A4D57" text-anchor="middle">ra file MP4</text></svg>
+<p class="callout rise d3">Lấy 1 video đang thắng làm khuôn → ra video của bạn cùng công thức, chủ đề của bạn. Duyệt từng bước hoặc bấm Tự chạy.</p>
+</section>
+</div></div><div class="frame" id="s11"><div class="scale"><section id="ai-v">
+<p class="eyebrow">Người + AI</p>
+<h2>Tự bấm, hoặc để AI của bạn hỏi giùm</h2>
+<svg class="viz rise d1" width="1664" height="440" viewBox="0 0 1664 440" role="img" aria-label="Người dùng bấm trong app, hoặc AI như Claude, Codex gọi vào Tube Radar qua MCP" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><circle cx="210" cy="140" r="56" fill="#17181D"/><path d="M110,300 Q210,170 310,300 Z" fill="#17181D"/><text x="210" y="370" font-size="30" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Bạn bấm trong app</text><text x="210" y="410" font-size="26" font-weight="400" fill="#4A4D57" text-anchor="middle">15 việc tra · Studio</text><line x1="330" y1="220" x2="650" y2="220" stroke="#DAD4C8" stroke-width="6" marker-end="url(#ah)"/><circle cx="832" cy="220" r="165" fill="#C8251F"/><circle cx="832" cy="220" r="120" fill="none" stroke="#FBFAF7" stroke-width="2" opacity="0.35"/><circle cx="832" cy="220" r="80" fill="none" stroke="#FBFAF7" stroke-width="2" opacity="0.35"/><text x="832" y="212" font-size="40" font-weight="800" fill="#FBFAF7" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Tube Radar</text><text x="832" y="252" font-size="26" font-weight="600" fill="#FBFAF7" text-anchor="middle">tính số trên máy</text><line x1="1000" y1="220" x2="1230" y2="220" stroke="#DAD4C8" stroke-width="6"/><rect x="1052" y="192" width="130" height="56" rx="28" fill="#17181D"/><text x="1117" y="229" font-size="26" font-weight="800" fill="#F4F1EA" text-anchor="middle">MCP</text><rect x="1244" y="80" width="420" height="110" rx="22" fill="#EFEBE3"/><text x="1454" y="148" font-size="34" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Claude</text><rect x="1244" y="220" width="420" height="110" rx="22" fill="#EFEBE3"/><text x="1454" y="288" font-size="34" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Codex</text><text x="1454" y="380" font-size="30" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">AI của bạn tự tra</text><text x="1454" y="420" font-size="26" font-weight="400" fill="#4A4D57" text-anchor="middle">26 tool · 15 skill</text></svg>
+<p class="callout rise d3">2 cách dùng cùng 1 dữ liệu: tự bấm, hoặc hỏi AI quen thuộc của bạn. AI chỉ viết chữ — mọi con số do Tube Radar tính.</p>
+</section>
+</div></div><div class="frame" id="s12"><div class="scale"><section id="pricing" class="paper">
+<p class="eyebrow">Giá</p>
+<h2>Thấy cơ hội miễn phí — trả tiền khi làm video</h2>
+<svg class="viz rise d1" width="1664" height="520" viewBox="0 0 1664 520" role="img" aria-label="Ba bậc giá tăng dần: Free 10 lượt mỗi tháng, Dùng thử 7 ngày mở Studio, PRO 9 đô mỗi tháng mở hết" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><rect x="0" y="300" width="520" height="220" rx="22" fill="#EFEBE3"/><text x="40" y="362" font-size="44" font-weight="800" fill="#17181D" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Free</text><text x="40" y="404" font-size="30" font-weight="700" fill="#4A4D57" text-anchor="start">0đ</text><text x="40" y="452" font-size="26" font-weight="400" fill="#4A4D57" text-anchor="start">• 10 lượt tra / tháng</text><text x="40" y="492" font-size="26" font-weight="400" fill="#4A4D57" text-anchor="start">• theo dõi 3 kênh</text><rect x="572" y="170" width="520" height="350" rx="22" fill="#FBE3E1"/><text x="612" y="232" font-size="44" font-weight="800" fill="#C8251F" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Dùng thử</text><text x="612" y="274" font-size="30" font-weight="700" fill="#17181D" text-anchor="start">7 ngày</text><text x="612" y="322" font-size="26" font-weight="400" fill="#17181D" text-anchor="start">• tra không giới hạn</text><text x="612" y="362" font-size="26" font-weight="400" fill="#17181D" text-anchor="start">• mở Studio</text><rect x="1144" y="40" width="520" height="480" rx="22" fill="#17181D"/><text x="1184" y="102" font-size="44" font-weight="800" fill="#FF6B5E" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">PRO</text><text x="1184" y="144" font-size="30" font-weight="700" fill="#F4F1EA" text-anchor="start">$9 / tháng</text><text x="1184" y="192" font-size="26" font-weight="400" fill="#F4F1EA" text-anchor="start">• mở hết + Studio</text><text x="1184" y="232" font-size="26" font-weight="400" fill="#F4F1EA" text-anchor="start">• nối AI · xuất file</text></svg>
+<p class="note rise d3">Bảng quyền đã có trong code; hiện app đang mở hết để test, chưa bật bán.</p>
+<aside>Giá $9 / tháng theo chú thích mục 104 trong entitlements.ts. OPEN_ALL = true từ 07/12.</aside>
+</section>
+</div></div><div class="frame" id="s13"><div class="scale"><section id="part2" class="dark" style="justify-content:center">
+<p class="eyebrow rise">Phần 2</p>
+<h1 class="rise d1">Tách thành<br>sản phẩm nhỏ</h1>
+<p class="lead rise d2" style="color:#C9CBD3">Cái gì đang thừa, cắt ở đâu, và MVP nhỏ nhất nên là gì.</p>
+</section>
+</div></div><div class="frame" id="s14"><div class="scale"><section id="funnel">
+<p class="eyebrow">Vì sao thấy “nhiều quá”</p>
+<h2>15 nút → 6 câu hỏi: dễ hiểu hơn, dễ bán hơn</h2>
+<svg class="viz rise d1" width="1664" height="580" viewBox="0 0 1664 580" role="img" aria-label="15 nút bên trái gom vào 6 câu hỏi bên phải" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><rect x="0" y="20" width="250" height="76" rx="38" fill="#EFEBE3"/><text x="125" y="67" font-size="24" font-weight="600" fill="#17181D" text-anchor="middle">Kênh từ số 0</text><rect x="0" y="124" width="250" height="76" rx="38" fill="#EFEBE3"/><text x="125" y="171" font-size="24" font-weight="600" fill="#17181D" text-anchor="middle">Niche Explorer</text><rect x="0" y="228" width="250" height="76" rx="38" fill="#EFEBE3"/><text x="125" y="275" font-size="24" font-weight="600" fill="#17181D" text-anchor="middle">Long-tail</text><rect x="0" y="332" width="250" height="76" rx="38" fill="#EFEBE3"/><text x="125" y="379" font-size="24" font-weight="600" fill="#17181D" text-anchor="middle">Chủ đề trend</text><rect x="0" y="436" width="250" height="76" rx="38" fill="#EFEBE3"/><text x="125" y="483" font-size="24" font-weight="600" fill="#17181D" text-anchor="middle">Bản đồ nước</text><rect x="268" y="20" width="250" height="76" rx="38" fill="#EFEBE3"/><text x="393" y="67" font-size="24" font-weight="600" fill="#17181D" text-anchor="middle">Tìm ngách</text><rect x="268" y="124" width="250" height="76" rx="38" fill="#EFEBE3"/><text x="393" y="171" font-size="24" font-weight="600" fill="#17181D" text-anchor="middle">Săn kênh nhỏ</text><rect x="268" y="228" width="250" height="76" rx="38" fill="#EFEBE3"/><text x="393" y="275" font-size="24" font-weight="600" fill="#17181D" text-anchor="middle">Luật tự đặt</text><rect x="268" y="332" width="250" height="76" rx="38" fill="#EFEBE3"/><text x="393" y="379" font-size="24" font-weight="600" fill="#17181D" text-anchor="middle">Soi 1 kênh</text><rect x="268" y="436" width="250" height="76" rx="38" fill="#EFEBE3"/><text x="393" y="483" font-size="24" font-weight="600" fill="#17181D" text-anchor="middle">So kênh</text><rect x="536" y="20" width="250" height="76" rx="38" fill="#EFEBE3"/><text x="661" y="67" font-size="24" font-weight="600" fill="#17181D" text-anchor="middle">Kênh đang lên</text><rect x="536" y="124" width="250" height="76" rx="38" fill="#EFEBE3"/><text x="661" y="171" font-size="24" font-weight="600" fill="#17181D" text-anchor="middle">Theo dõi</text><rect x="536" y="228" width="250" height="76" rx="38" fill="#EFEBE3"/><text x="661" y="275" font-size="24" font-weight="600" fill="#17181D" text-anchor="middle">Video vượt trội</text><rect x="536" y="332" width="250" height="76" rx="38" fill="#EFEBE3"/><text x="661" y="379" font-size="24" font-weight="600" fill="#17181D" text-anchor="middle">Soi 1 video</text><rect x="536" y="436" width="250" height="76" rx="38" fill="#EFEBE3"/><text x="661" y="483" font-size="24" font-weight="600" fill="#17181D" text-anchor="middle">So video</text><path d="M830,20 L1010,230 L1010,350 L830,560 Z" fill="#FBE3E1"/><text x="920" y="300" font-size="30" font-weight="800" fill="#C8251F" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">gom</text><rect x="1060" y="14" width="604" height="76" rx="38" fill="#17181D"/><text x="1100" y="63" font-size="30" font-weight="700" fill="#F4F1EA" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Nên làm chủ đề gì?</text><rect x="1060" y="108" width="604" height="76" rx="38" fill="#17181D"/><text x="1100" y="157" font-size="30" font-weight="700" fill="#F4F1EA" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Nước nào đang hot?</text><rect x="1060" y="202" width="604" height="76" rx="38" fill="#17181D"/><text x="1100" y="251" font-size="30" font-weight="700" fill="#F4F1EA" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Học kênh nào?</text><rect x="1060" y="296" width="604" height="76" rx="38" fill="#17181D"/><text x="1100" y="345" font-size="30" font-weight="700" fill="#F4F1EA" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Video nào đang nổ?</text><rect x="1060" y="390" width="604" height="76" rx="38" fill="#17181D"/><text x="1100" y="439" font-size="30" font-weight="700" fill="#F4F1EA" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Vì sao nó nổ?</text><rect x="1060" y="484" width="604" height="76" rx="38" fill="#17181D"/><text x="1100" y="533" font-size="30" font-weight="700" fill="#F4F1EA" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Làm video thế nào?</text></svg>
+<p class="note rise d3">Đề xuất từ đọc code — nên đo lượt dùng từng nút 2 tuần trước khi gom.</p>
+</section>
+</div></div><div class="frame" id="s15"><div class="scale"><section id="family" class="paper">
+<p class="eyebrow">Gia đình sản phẩm</p>
+<h2>Cắt Tube Radar thành nhiều app nhỏ, mỗi app 1 việc</h2>
+<svg class="viz rise d1" width="1664" height="620" viewBox="0 0 1664 620" role="img" aria-label="Bản đồ 2 trục: ngang là số việc, dọc là có cần AI không; các sản phẩm Lens, Lite, Outlier Finder, Long-tail Finder, Chỉ MCP, Tube Studio, Tube Radar" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><line x1="160" y1="570" x2="1640" y2="570" stroke="#4A4D57" stroke-width="3" marker-end="url(#ahd)"/><line x1="160" y1="570" x2="160" y2="10" stroke="#4A4D57" stroke-width="3" marker-end="url(#ahd)"/><text x="1640" y="610" font-size="26" font-weight="700" fill="#4A4D57" text-anchor="end">Nhiều việc hơn →</text><text x="180" y="40" font-size="26" font-weight="700" fill="#4A4D57" text-anchor="start">Cần AI ↑</text><text x="160" y="610" font-size="26" font-weight="700" fill="#4A4D57" text-anchor="start">↓ Không cần AI</text><circle cx="900" cy="30" r="16" fill="#1F5FAF"/><text x="928" y="39" font-size="24" font-weight="600" fill="#17181D" text-anchor="start">đã có</text><circle cx="1090" cy="30" r="16" fill="#F7F5F0" stroke="#C8251F" stroke-width="4" stroke-dasharray="6 4"/><text x="1118" y="39" font-size="24" font-weight="600" fill="#17181D" text-anchor="start">đề xuất</text><circle cx="1300" cy="30" r="16" fill="#17181D"/><text x="1328" y="39" font-size="24" font-weight="600" fill="#17181D" text-anchor="start">đang làm / app hiện tại</text><circle cx="330" cy="400" r="55" fill="#1F5FAF"/><text x="330" y="491" font-size="28" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Lens</text><text x="330" y="521" font-size="24" font-weight="400" fill="#4A4D57" text-anchor="middle">đã có · extension</text><circle cx="570" cy="380" r="55" fill="#1F5FAF"/><text x="570" y="471" font-size="28" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Lite</text><text x="570" y="501" font-size="24" font-weight="400" fill="#4A4D57" text-anchor="middle">đã có · Mac App Store</text><circle cx="840" cy="420" r="55" fill="#F7F5F0" stroke="#C8251F" stroke-width="5" stroke-dasharray="10 6"/><text x="840" y="511" font-size="28" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Outlier Finder</text><text x="840" y="541" font-size="24" font-weight="400" fill="#4A4D57" text-anchor="middle">đề xuất</text><circle cx="1110" cy="380" r="55" fill="#F7F5F0" stroke="#C8251F" stroke-width="5" stroke-dasharray="10 6"/><text x="1110" y="471" font-size="28" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Long-tail Finder</text><text x="1110" y="501" font-size="24" font-weight="400" fill="#4A4D57" text-anchor="middle">đề xuất</text><circle cx="520" cy="140" r="55" fill="#F7F5F0" stroke="#C8251F" stroke-width="5" stroke-dasharray="10 6"/><text x="520" y="231" font-size="28" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Chỉ MCP + skill</text><text x="520" y="261" font-size="24" font-weight="400" fill="#4A4D57" text-anchor="middle">đề xuất</text><circle cx="1110" cy="130" r="55" fill="#17181D"/><text x="1110" y="221" font-size="28" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Tube Studio</text><text x="1110" y="251" font-size="24" font-weight="400" fill="#4A4D57" text-anchor="middle">đang làm · $3.99</text><circle cx="1450" cy="260" r="80" fill="#17181D"/><text x="1450" y="376" font-size="28" font-weight="800" fill="#17181D" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Tube Radar</text><text x="1450" y="406" font-size="24" font-weight="400" fill="#4A4D57" text-anchor="middle">app đầy đủ hiện tại</text></svg>
+<aside>Lens: thư mục tube-radar-lens. Lite: tube-radar-lite. Tube Studio: nhánh feat/tube-studio-mvp (tube-radar-ts). Outlier Finder, Long-tail Finder, Chỉ MCP là đề xuất.</aside>
+</section>
+</div></div><div class="frame" id="s16"><div class="scale"><section id="mvp-min">
+<p class="eyebrow">MVP tối thiểu</p>
+<h2>1 ô gõ → thấy ngay video đang nổ</h2>
+<svg class="viz rise d1" width="1664" height="560" viewBox="0 0 1664 560" role="img" aria-label="Mô phỏng màn hình Outlier Finder: ô gõ chủ đề, nút Tìm, 3 video có nhãn 31, 12, 8 lần kênh và khung Vì sao nổ" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><rect x="2" y="2" width="1660" height="556" rx="24" fill="#FBFAF7" stroke="#DAD4C8" stroke-width="3"/><rect x="2" y="2" width="1660" height="64" rx="24" fill="#EFEBE3"/><rect x="2" y="40" width="1660" height="26" rx="0" fill="#EFEBE3"/><circle cx="40" cy="34" r="9" fill="#E0675F"/><circle cx="70" cy="34" r="9" fill="#E8B64C"/><circle cx="100" cy="34" r="9" fill="#6BBF6A"/><text x="150" y="44" font-size="26" font-weight="700" fill="#17181D" text-anchor="start">Outlier Finder</text><rect x="40" y="96" width="1120" height="80" rx="40" fill="#FBFAF7" stroke="#17181D" stroke-width="3"/><text x="84" y="147" font-size="30" font-weight="400" fill="#17181D" text-anchor="start">cà phê tại nhà</text><rect x="1180" y="96" width="200" height="80" rx="40" fill="#C8251F"/><text x="1280" y="147" font-size="32" font-weight="800" fill="#FBFAF7" text-anchor="middle" font-family="'Be Vietnam Pro', Arial, sans-serif">Tìm</text><rect x="40" y="210" width="350" height="200" rx="12" fill="#D9D3C6" stroke="#C8251F" stroke-width="6"/><path d="M201.0,292.0 L235.0,310.0 L201.0,328.0 Z" fill="#FBFAF7"/><rect x="50" y="220" width="78" height="40" rx="20" fill="#C8251F"/><text x="89.0" y="249" font-size="26" font-weight="700" fill="#FBFAF7" text-anchor="middle">31×</text><rect x="40" y="428" width="300" height="18" rx="9" fill="#C9C2B3"/><rect x="40" y="458" width="200" height="18" rx="9" fill="#DAD4C8"/><rect x="420" y="210" width="350" height="200" rx="12" fill="#D9D3C6" stroke="#C8251F" stroke-width="6"/><path d="M581.0,292.0 L615.0,310.0 L581.0,328.0 Z" fill="#FBFAF7"/><rect x="430" y="220" width="78" height="40" rx="20" fill="#C8251F"/><text x="469.0" y="249" font-size="26" font-weight="700" fill="#FBFAF7" text-anchor="middle">12×</text><rect x="420" y="428" width="300" height="18" rx="9" fill="#C9C2B3"/><rect x="420" y="458" width="200" height="18" rx="9" fill="#DAD4C8"/><rect x="800" y="210" width="350" height="200" rx="12" fill="#D9D3C6" stroke="#C8251F" stroke-width="6"/><path d="M961.0,292.0 L995.0,310.0 L961.0,328.0 Z" fill="#FBFAF7"/><rect x="810" y="220" width="62" height="40" rx="20" fill="#C8251F"/><text x="841.0" y="249" font-size="26" font-weight="700" fill="#FBFAF7" text-anchor="middle">8×</text><rect x="800" y="428" width="300" height="18" rx="9" fill="#C9C2B3"/><rect x="800" y="458" width="200" height="18" rx="9" fill="#DAD4C8"/><rect x="1180" y="210" width="444" height="320" rx="20" fill="#EFEBE3"/><text x="1214" y="262" font-size="32" font-weight="800" fill="#17181D" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Vì sao nổ?</text><text x="1214" y="320" font-size="26" font-weight="600" fill="#17181D" text-anchor="start">• 31× kênh</text><text x="1214" y="376" font-size="26" font-weight="600" fill="#17181D" text-anchor="start">• 2.400 view / giờ</text><text x="1214" y="432" font-size="26" font-weight="400" fill="#17181D" text-anchor="start">• hook: câu hỏi ở giây 1</text><text x="1624" y="512" font-size="24" font-weight="400" fill="#4A4D57" text-anchor="end">ví dụ minh hoạ</text></svg>
+<p class="lead rise d3">Không cần AI, không cài thêm gì. Dùng lại lõi “× kênh” mà Lens, Săn kênh, Dashboard đều đang dùng.</p>
+</section>
+</div></div><div class="frame" id="s17"><div class="scale"><section id="ladder" class="paper">
+<p class="eyebrow">Lộ trình bán</p>
+<h2>Miễn phí kéo người vào — PRO thu tiền</h2>
+<svg class="viz rise d1" width="1664" height="340" viewBox="0 0 1664 340" role="img" aria-label="Ba bậc nối tiếp: Lens miễn phí, Outlier Finder, Tube Studio hoặc PRO" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#DAD4C8"/></marker><marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#4A4D57"/></marker></defs><polygon points="0,70 500,70 560,200 500,330 0,330" fill="#E1EBF7"/><text x="40" y="40" font-size="24" font-weight="800" fill="#C8251F" text-anchor="start">THẤY CƠ HỘI</text><text x="40" y="188" font-size="38" font-weight="800" fill="#17181D" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Lens</text><text x="40" y="236" font-size="26" font-weight="400" fill="#4A4D57" text-anchor="start">miễn phí · ngay trong YouTube</text><polygon points="560,70 1060,70 1120,200 1060,330 560,330 620,200" fill="#FBE3E1"/><text x="660" y="40" font-size="24" font-weight="800" fill="#C8251F" text-anchor="start">CHỌN CHỦ ĐỀ</text><text x="660" y="188" font-size="38" font-weight="800" fill="#17181D" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Outlier Finder</text><text x="660" y="236" font-size="26" font-weight="400" fill="#4A4D57" text-anchor="start">1 chủ đề · giá [__]</text><polygon points="1120,70 1620,70 1680,200 1620,330 1120,330 1180,200" fill="#17181D"/><text x="1220" y="40" font-size="24" font-weight="800" fill="#C8251F" text-anchor="start">LÀM VIDEO</text><text x="1220" y="188" font-size="38" font-weight="800" fill="#F4F1EA" text-anchor="start" font-family="'Be Vietnam Pro', Arial, sans-serif">Tube Studio / PRO</text><text x="1220" y="236" font-size="26" font-weight="400" fill="#C9CBD3" text-anchor="start">$3.99 – $9 / tháng</text></svg>
+<p class="callout rise d3">Bản miễn phí kéo người vào; mỗi bậc dẫn sang bậc sau bằng 1 nút bấm (“Soi video này” → “Làm video từ khuôn này”).</p>
+<aside>Giá Outlier Finder chưa chốt nên để [__]. $3.99 lấy từ spec Tube Studio 08/12, $9 từ bảng quyền Tube Radar.</aside>
+</section>
+</div></div><div class="frame" id="s18"><div class="scale"><section id="next">
+<p class="eyebrow">Bước tiếp</p>
+<h2>4 việc nên làm theo thứ tự</h2>
+<div class="flow">
+<div class="step"><div class="n">1</div><div class="k">Đo trước khi cắt</div><div class="v">Đếm lượt mở từng việc trong 2 tuần (đã có list_history) → biết việc nào không ai bấm.</div></div>
+<div class="step"><div class="n">2</div><div class="k">Dọn code ShotMatic</div><div class="v">Bỏ ASO, app-hunt, app-trends, mục App Store trong features.ts.</div></div>
+<div class="step"><div class="n">3</div><div class="k">Gom 15 → ~6 câu hỏi</div><div class="v">4 lối vào “1 chủ đề” thành 1, việc cũ thành tab trong kết quả.</div></div>
+<div class="step"><div class="n">4</div><div class="k">Ra 1 MVP</div><div class="v">Outlier Finder trên lõi đang có, đứng cạnh Lens, Lite và Tube Studio.</div></div>
+</div>
+</section>
+</div></div><div class="frame" id="s19"><div class="scale"><section id="appx" class="dark" style="justify-content:center">
+<p class="eyebrow rise">Phụ lục</p>
+<h1 class="rise d1">Chi tiết cho<br>đội làm</h1>
+<p class="lead rise d2" style="color:#C9CBD3">Bảng từng tính năng, tool MCP, skill, code còn sót — để tham khảo, không cần trình bày khi sale.</p>
+</section>
+</div></div><div class="frame" id="s20"><div class="scale"><section id="layers">
+<p class="eyebrow">Muốn tách thì nhìn tầng</p>
+<h2>5 tầng — tầng trên dựa vào tầng dưới</h2>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div class="layer rise d5"><div class="n">5</div><div class="k">Sản xuất</div><div class="v">Studio 5 bước + Voice Studio. Cần AI + PRO.</div></div>
+<div class="layer rise d4"><div class="n">4</div><div class="k">Kênh / Project</div><div class="v">Lưu lượt tra, kênh của tôi, DNA, Report, quyết định.</div></div>
+<div class="layer hot rise d3"><div class="n">3</div><div class="k">15 việc tra</div><div class="v">1 câu hỏi + 1 màn kết quả. Chỗ cắt MVP dễ nhất.</div></div>
+<div class="layer hot rise d2"><div class="n">2</div><div class="k">Lõi tính số</div><div class="v">× kênh, view ÷ sub, view mỗi giờ, điểm, nhãn làm / bỏ.</div></div>
+<div class="layer hot rise d1"><div class="n">1</div><div class="k">Nguồn dữ liệu</div><div class="v">YouTube, gợi ý tìm kiếm, Google Trends, phụ đề.</div></div>
+</div>
+<p class="callout">1 MVP = tầng 1 + tầng 2 + đúng 1 việc ở tầng 3. Tầng 4–5 để bản đầy đủ.</p>
+</section>
+</div></div><div class="frame" id="s21"><div class="scale"><section id="sidebar">
+<p class="eyebrow">Cho người · menu thật trong app</p>
+<h2>Sidebar có 11 mục chính</h2>
+<table class="t">
+<tr><th>Mục</th><th>Bên trong</th></tr>
+<tr><td class="name">Dashboard</td><td>Thị trường YouTube 1 nước: chủ đề trend, video bùng nổ, kênh đang lên, keyword tăng</td></tr>
+<tr><td class="name">Ý tưởng</td><td>6 việc tra — không cần AI (trừ Kênh từ số 0)</td></tr>
+<tr><td class="name">Đối thủ</td><td>6 việc tra kênh</td></tr>
+<tr><td class="name">Video thắng</td><td>3 việc tra video</td></tr>
+<tr><td class="name">Studio · Voice Studio</td><td>Làm video: khuôn → kịch bản → storyboard → giọng → render</td></tr>
+<tr><td class="name">Kênh</td><td>Project: lượt tra đã lưu, kênh của tôi, Report, quyết định</td></tr>
+<tr><td class="name">Cài đặt · Hướng dẫn · Hỗ trợ · Giới thiệu</td><td>Tuyến AI, cài AI trên máy, dữ liệu, license; docs, blog, gửi lỗi</td></tr>
+</table>
+<p class="note" style="margin-top:auto">Nhóm gập lại, chỉ nhóm đang dùng tự mở (mục 104). Nhãn đầu nhóm: “Tool · Không cần AI”.</p>
+</section>
+</div></div><div class="frame" id="s22"><div class="scale"><section id="ideas">
+<p class="eyebrow">Cho người · nhóm 1 / 3</p>
+<h2>Ý tưởng — “Nên làm chủ đề gì?”</h2>
+<table class="t">
+<tr><th>Việc</th><th>Đưa vào</th><th>Nhận được</th></tr>
+<tr><td class="name">Kênh từ số 0</td><td class="need">người xem + sản phẩm</td><td>30 keyword đúng người xem, 5 nhóm ý định <span class="tag tag-ai">✦ AI</span></td></tr>
+<tr><td class="name">Niche Explorer</td><td class="need">1 chủ đề</td><td>Keyword HOT, 5 kênh top mỗi keyword, video nên làm</td></tr>
+<tr><td class="name">Long-tail ít cạnh tranh</td><td class="need">1 chủ đề</td><td>Gợi ý a–z, bỏ cụm lệch ý, long-tail nên làm</td></tr>
+<tr><td class="name">Chủ đề đang trend</td><td class="need">1 nước</td><td>Cụm đang được tìm tuần / tháng này</td></tr>
+<tr><td class="name">Niche nóng ở nước nào?</td><td class="need">1 chủ đề</td><td>Bản đồ thế giới, keyword đang lên theo nước</td></tr>
+<tr><td class="name">Tìm ngách</td><td class="need">1 chủ đề</td><td>Người ta tìm gì, kênh nhỏ đang thắng, người xem than gì</td></tr>
+</table>
+<p class="note">Chỉ “Kênh từ số 0” cần AI (chọn người xem, keyword hạt giống, lọc). 5 việc còn lại chạy không cần AI.</p>
+</section>
+</div></div><div class="frame" id="s23"><div class="scale"><section id="ideas-when">
+<p class="eyebrow">Ý tưởng · chọn việc nào</p>
+<h2>Khi nào dùng việc nào trong nhóm Ý tưởng</h2>
+<div class="rows">
+<div class="row"><div class="k">Kênh từ số 0</div><div class="v">Chưa có chủ đề, chỉ biết người xem + sản phẩm của mình. <span class="tag tag-ai">✦ AI</span></div></div>
+<div class="row"><div class="k">Niche Explorer</div><div class="v">Có 1 chủ đề rộng, muốn biết keyword con nào đang HOT và ai đang đứng top.</div></div>
+<div class="row"><div class="k">Long-tail ít cạnh tranh</div><div class="v">Kênh nhỏ cần video đầu dễ lên: cụm dài, ít video làm đúng.</div></div>
+<div class="row"><div class="k">Chủ đề đang trend</div><div class="v">Không có chủ đề, muốn xem 1 nước đang tìm gì tuần này.</div></div>
+<div class="row"><div class="k">Niche nóng ở nước nào?</div><div class="v">Có chủ đề, muốn chọn nước / thứ tiếng để làm.</div></div>
+<div class="row"><div class="k">Tìm ngách</div><div class="v">Muốn 1 kết luận gọn: cầu, kênh nhỏ thắng, người xem than gì.</div></div>
+</div>
+</section>
+</div></div><div class="frame" id="s24"><div class="scale"><section id="rivals">
+<p class="eyebrow">Cho người · nhóm 2 / 3</p>
+<h2>Đối thủ — “Học / đua với kênh nào?”</h2>
+<table class="t">
+<tr><th>Việc</th><th>Đưa vào</th><th>Nhận được</th></tr>
+<tr><td class="name">Săn kênh nhỏ view nổ</td><td class="need">1 chủ đề</td><td>Gom ~100 kênh → lọc kênh nhỏ, mới, view nổ → chốt 3</td></tr>
+<tr><td class="name">Custom research</td><td class="need">luật tự đặt</td><td>Điều kiện lọc + công thức điểm của riêng bạn</td></tr>
+<tr><td class="name">Soi 1 kênh</td><td class="need">link kênh</td><td>Keyword đang dùng, hạng khi tìm, video nên học / tránh</td></tr>
+<tr><td class="name">So kênh</td><td class="need">2–3 link kênh</td><td>Ai mạnh hơn, keyword chung / riêng, kênh dễ chen</td></tr>
+<tr><td class="name">Kênh đang lên</td><td class="need">1 nước</td><td>Kênh nhỏ đang ăn view tuần / tháng này</td></tr>
+<tr><td class="name">Đang theo dõi</td><td class="need">bấm ☆ ở kênh</td><td>Báo khi kênh ra video ≥ 3× mức thường, tự kiểm mỗi 6 giờ</td></tr>
+</table>
+<p class="note">Cả 6 việc chạy không cần AI. “Đọc vị kênh” (từ Soi 1 kênh) mới cần AI.</p>
+</section>
+</div></div><div class="frame" id="s25"><div class="scale"><section id="rivals-when">
+<p class="eyebrow">Đối thủ · chọn việc nào</p>
+<h2>Khi nào dùng việc nào trong nhóm Đối thủ</h2>
+<div class="rows">
+<div class="row"><div class="k">Săn kênh nhỏ view nổ</div><div class="v">Có chủ đề, muốn 3 kênh nhỏ mới mà nổ để học công thức (~1–3 phút).</div></div>
+<div class="row"><div class="k">Custom research</div><div class="v">Luật lọc sẵn không vừa: tự đặt điều kiện + công thức điểm.</div></div>
+<div class="row"><div class="k">Soi 1 kênh</div><div class="v">Đã biết tên đối thủ: keyword, hạng, nhóm nội dung, video nên học / tránh.</div></div>
+<div class="row"><div class="k">So kênh</div><div class="v">Phân vân giữa 2–3 kênh: ai mạnh, keyword chung / riêng, kênh dễ chen.</div></div>
+<div class="row"><div class="k">Kênh đang lên</div><div class="v">Không có chủ đề, muốn xem kênh nào đang ăn view ở 1 nước.</div></div>
+<div class="row"><div class="k">Đang theo dõi</div><div class="v">Muốn được báo khi đối thủ ra video ≥ 3× mức thường. Free 3 kênh, PRO 50.</div></div>
+</div>
+</section>
+</div></div><div class="frame" id="s26"><div class="scale"><section id="videos">
+<p class="eyebrow">Cho người · nhóm 3 / 3</p>
+<h2>Video thắng — “Video nào đang ăn, vì sao?”</h2>
+<table class="t">
+<tr><th>Việc</th><th>Đưa vào</th><th>Nhận được</th></tr>
+<tr><td class="name">Video vượt trội</td><td class="need">1 chủ đề</td><td>Video view vượt xa kênh của nó, view mỗi giờ, kênh nhỏ mà nổ</td></tr>
+<tr><td class="name">Soi 1 video</td><td class="need">link video</td><td>View mỗi giờ, × kênh, tiêu đề kiểu gì, phụ đề nói gì</td></tr>
+<tr><td class="name">So video</td><td class="need">2–5 link video</td><td>Video nào kéo view nhanh hơn, tiêu đề / độ dài / tuổi khác chỗ nào</td></tr>
+</table>
+<p class="callout" style="margin-top:auto">Con số dùng ở khắp nơi: <b>× kênh</b> = view video ÷ view giữa của kênh. Lens, Săn kênh, Dashboard, Theo dõi đều dựa vào nó.</p>
+</section>
+</div></div><div class="frame" id="s27"><div class="scale"><section id="videos-when">
+<p class="eyebrow">Video thắng · chọn việc nào</p>
+<h2>Khi nào dùng việc nào trong nhóm Video thắng</h2>
+<div class="rows">
+<div class="row"><div class="k">Video vượt trội</div><div class="v">Có chủ đề, muốn lưới video view vượt xa kênh của nó → ý tưởng đã được chứng minh.</div></div>
+<div class="row"><div class="k">Soi 1 video</div><div class="v">Thấy 1 video nổ, muốn biết vì sao: tốc độ view, tiêu đề, hook 30 giây đầu từ phụ đề.</div></div>
+<div class="row"><div class="k">So video</div><div class="v">2–5 video cùng chủ đề: cái nào kéo view nhanh hơn, khác nhau chỗ nào.</div></div>
+<div class="row"><div class="k">Bước tiếp</div><div class="v">Video thắng → Clone khuôn → Studio làm video của mình.</div></div>
+</div>
+</section>
+</div></div><div class="frame" id="s28"><div class="scale"><section id="studio-flow">
+<p class="eyebrow">Cho người · Studio chi tiết</p>
+<h2>Studio — 5 bước, mỗi bước 1 việc AI</h2>
+<div class="flow">
+<div class="step"><div class="n">1</div><div class="k">Khuôn</div><div class="v">Chọn video mẫu (hoặc làm từ đầu) → Clone khuôn: dạng nội dung, mốc đoạn, chữ / phút. <span class="tag tag-ai">✦ AI</span></div></div>
+<div class="step"><div class="n">2</div><div class="k">Kịch bản</div><div class="v">Kịch bản theo chủ đề của mình: tiêu đề, chữ thumbnail, mô tả, tag, lời từng cảnh. <span class="tag tag-ai">✦ AI</span></div></div>
+<div class="step"><div class="n">3</div><div class="k">Storyboard</div><div class="v">Từng cảnh: hình, chuyển cảnh, âm thanh, prompt ảnh; sửa từng cảnh. <span class="tag tag-ai">✦ AI</span></div></div>
+<div class="step"><div class="n">4</div><div class="k">Giọng</div><div class="v">Đọc lời bằng giọng trên máy (Voice Studio) hoặc giọng kênh.</div></div>
+<div class="step"><div class="n">5</div><div class="k">Render</div><div class="v">Ra MP4 Short 9:16 hoặc dài 16:9; soát trước + sau render.</div></div>
+</div>
+<p class="note" style="margin-top:auto">Mỗi bước phải “Duyệt” mới sang bước sau. Có nút Tự chạy cả 5 bước.</p>
+</section>
+</div></div><div class="frame" id="s29"><div class="scale"><section id="base" class="paper">
+<p class="eyebrow">Cho người · phần nền chung</p>
+<h2>Kênh / Project, lịch sử, cài đặt</h2>
+<div class="rows">
+<div class="row"><div class="k">Kênh (Project)</div><div class="v">Gom lượt tra theo kênh, thẻ, lưu trữ, xuất file. Report 1 trang, bàn quyết định 5 trục, so 2–5 kênh.</div></div>
+<div class="row"><div class="k">Kênh của tôi</div><div class="v">Gắn link kênh mình → chấm kênh, keyword hạt giống, DNA kênh, giọng kênh.</div></div>
+<div class="row"><div class="k">Đọc vị kênh</div><div class="v">Đọc 5–8 video mạnh nhất của 1 kênh → faceless hay có mặt người, công thức kênh. <span class="tag tag-ai">✦ AI</span></div></div>
+<div class="row"><div class="k">Lịch sử + ảnh share</div><div class="v">Mở lại lượt tra cũ; xuất ảnh tier list / so kênh để đăng mạng.</div></div>
+<div class="row"><div class="k">Cài đặt</div><div class="v">Chọn tuyến AI (mặc định Claude Code CLI), cài AI trên máy, nhập / xuất dữ liệu, license.</div></div>
+</div>
+</section>
+</div></div><div class="frame" id="s30"><div class="scale"><section id="tiers">
+<p class="eyebrow">Cho người · Free / Trial / PRO</p>
+<h2>Ai được dùng gì (bảng quyền trong code)</h2>
+<table class="t">
+<tr><th></th><th>Free</th><th>Trial 7 ngày</th><th>PRO $9 / tháng</th></tr>
+<tr><td class="name">Lượt tra / tháng</td><td>10 lượt chung</td><td>Không giới hạn</td><td>Không giới hạn</td></tr>
+<tr><td class="name">Studio, Đọc vị kênh</td><td><span class="no">Khoá</span></td><td><span class="ok">Mở</span></td><td><span class="ok">Mở</span></td></tr>
+<tr><td class="name">Theo dõi kênh</td><td>3 kênh</td><td>50 kênh</td><td>50 kênh</td></tr>
+<tr><td class="name">Project</td><td>1</td><td>3</td><td>Không giới hạn</td></tr>
+<tr><td class="name">Lượt AI</td><td>3</td><td>30</td><td>Không giới hạn</td></tr>
+<tr><td class="name">Xuất file, MCP, Quyết định</td><td><span class="no">Khoá</span></td><td><span class="no">Khoá</span></td><td><span class="ok">Mở</span></td></tr>
+</table>
+<p class="note" style="margin-top:auto">Hiện OPEN_ALL = true (07/12): app mở hết, chưa chia bậc. Bật bán lại → đổi thành false.</p>
+</section>
+</div></div><div class="frame" id="s31"><div class="scale"><section id="ai-app" class="dark">
+<p class="eyebrow">Cho AI · lớp 1</p>
+<h2>Nút ✦ trong app — 14 việc AI</h2>
+<div class="rows">
+<div class="row"><div class="k">Viết</div><div class="v">Kịch bản (video-script) · Storyboard · Sửa cảnh · Clone khuôn</div></div>
+<div class="row"><div class="k">Đọc</div><div class="v">Đọc vị kênh · DNA video · Hỏi AI (khung chat)</div></div>
+<div class="row"><div class="k">Kênh từ số 0</div><div class="v">Chọn người xem · Keyword hạt giống · Lọc cụm · Ngữ cảnh sản phẩm</div></div>
+<div class="row"><div class="k">Chấm project</div><div class="v">Bàn quyết định · Sức khoẻ project · Report project</div></div>
+<div class="row"><div class="k">Sót từ ShotMatic</div><div class="v">aso-check · aso-edit · aso-locale — việc ASO của app store, không thuộc YouTube. Ứng viên xoá.</div></div>
+</div>
+<p class="note" style="margin-top:auto;color:#C9CBD3">Mọi việc đi qua 1 cửa aiAsk → tuyến AI người dùng chọn. AI chỉ viết chữ, số do app tính.</p>
+</section>
+</div></div><div class="frame" id="s32"><div class="scale"><section id="mcp-read" class="dark">
+<p class="eyebrow">Cho AI · MCP đọc</p>
+<h2>10 tool đọc — AI xem lại dữ liệu đã có</h2>
+<table class="t sm">
+<tr><th>Tool</th><th>Làm gì</th></tr>
+<tr><td class="mono">list_projects</td><td class="v2">Danh sách project / kênh</td></tr>
+<tr><td class="mono">get_project</td><td class="v2">1 project: keyword, lượt tra, kết luận, ghi chú</td></tr>
+<tr><td class="mono">get_decision</td><td class="v2">Bàn quyết định: điểm 5 trục từng keyword</td></tr>
+<tr><td class="mono">get_project_report</td><td class="v2">Report 1 project như tab Report</td></tr>
+<tr><td class="mono">compare_projects</td><td class="v2">So nhiều project, mỗi project 1 dòng</td></tr>
+<tr><td class="mono">get_youtube</td><td class="v2">Đọc lại 1 lượt tra YouTube đã lưu</td></tr>
+<tr><td class="mono">list_history</td><td class="v2">Lịch sử lượt tra, mới → cũ</td></tr>
+<tr><td class="mono">get_youtube_market</td><td class="v2">Số thị trường 1 nước như Dashboard</td></tr>
+<tr><td class="mono">get_production</td><td class="v2">1 lượt sản xuất trong Studio</td></tr>
+<tr><td class="mono">get_playbook</td><td class="v2">Các bước làm 1 việc nghiên cứu (như skill)</td></tr>
+</table>
+</section>
+</div></div><div class="frame" id="s33"><div class="scale"><section id="mcp-run" class="dark">
+<p class="eyebrow">Cho AI · MCP tra + ghi</p>
+<h2>12 tool tra mới + 4 tool ghi</h2>
+<table class="t sm">
+<tr><th>Tool</th><th>Làm gì</th></tr>
+<tr><td class="mono">youtube_outliers</td><td class="v2">Tra 1 chủ đề: video vượt kênh (~30–60 giây)</td></tr>
+<tr><td class="mono">youtube_hunt</td><td class="v2">Săn kênh nhỏ view nổ (~1–3 phút)</td></tr>
+<tr><td class="mono">youtube_channel · _compare</td><td class="v2">Soi 1 kênh · so 2–3 kênh</td></tr>
+<tr><td class="mono">youtube_longtail</td><td class="v2">Mở long-tail a–z, nhãn chỗ trống</td></tr>
+<tr><td class="mono">youtube_trend · _trending_at</td><td class="v2">Trend 1 nước bây giờ · hồi đó (từ 2008)</td></tr>
+<tr><td class="mono">youtube_video</td><td class="v2">Soi 1 video hoặc so 2–5 video</td></tr>
+<tr><td class="mono">youtube_transcript</td><td class="v2">Đọc lời video từ phụ đề thật</td></tr>
+<tr><td class="mono">youtube_clone_pack · _channel_read</td><td class="v2">Gói dữ kiện để AI clone khuôn / đọc vị kênh</td></tr>
+<tr><td class="mono">youtube_job</td><td class="v2">Hỏi tiến độ 1 lượt tra</td></tr>
+<tr><td class="mono">create / collect / tag / note</td><td class="v2">Ghi vào project — mọi số phải kèm nguồn</td></tr>
+</table>
+</section>
+</div></div><div class="frame" id="s34"><div class="scale"><section id="skills-research" class="dark">
+<p class="eyebrow">Cho AI · skill nghiên cứu</p>
+<h2>9 skill nghiên cứu — AI tự gọi tool theo bước</h2>
+<table class="t sm">
+<tr><th>Skill</th><th>Trả lời câu gì</th></tr>
+<tr><td class="mono">find-niche</td><td class="v2">Tìm ngách đáng làm từ 1 ý / 1 nhóm người xem</td></tr>
+<tr><td class="mono">youtube-demand</td><td class="v2">Ngách này có cầu và còn chỗ không?</td></tr>
+<tr><td class="mono">longtail</td><td class="v2">Long-tail cho video đầu + tiêu đề dùng đúng cụm</td></tr>
+<tr><td class="mono">outlier-ideas</td><td class="v2">10 ý tưởng từ video vượt trội</td></tr>
+<tr><td class="mono">spy-channel</td><td class="v2">Mổ xẻ 1 kênh đối thủ</td></tr>
+<tr><td class="mono">compare-channels</td><td class="v2">So 2–3 kênh, nên học ai</td></tr>
+<tr><td class="mono">small-channel-hunt</td><td class="v2">Kênh nhỏ đang nổ + công thức lặp lại được</td></tr>
+<tr><td class="mono">video-breakdown</td><td class="v2">Vì sao video này ăn view</td></tr>
+<tr><td class="mono">trend-now</td><td class="v2">Trend đang lên ở 1 nước + 5 ý video</td></tr>
+</table>
+</section>
+</div></div><div class="frame" id="s35"><div class="scale"><section id="skills-make" class="dark">
+<p class="eyebrow">Cho AI · skill làm nội dung</p>
+<h2>6 skill làm nội dung — nối thẳng vào Studio</h2>
+<table class="t sm">
+<tr><th>Skill</th><th>Ra gì</th></tr>
+<tr><td class="mono">packaging</td><td class="v2">Tiêu đề + thumbnail theo mẫu đang thắng trong ngách</td></tr>
+<tr><td class="mono">content-plan</td><td class="v2">Kế hoạch 4 tuần, 12 video</td></tr>
+<tr><td class="mono">clone-template</td><td class="v2">Biến 1 video thắng thành khuôn dùng lại</td></tr>
+<tr><td class="mono">channel-read</td><td class="v2">Đọc vị cả kênh từ 5–8 video mạnh nhất</td></tr>
+<tr><td class="mono">video-script</td><td class="v2">Kịch bản render được (JSON) từ khuôn</td></tr>
+<tr><td class="mono">storyboard</td><td class="v2">Storyboard từng cảnh + prompt ảnh</td></tr>
+</table>
+<p class="note" style="margin-top:auto">Skill dùng qua Claude / Codex khi nối MCP; trong app cũng gọi chung qua get_playbook.</p>
+</section>
+</div></div><div class="frame" id="s36"><div class="scale"><section id="twins">
+<p class="eyebrow">Người ↔ AI</p>
+<h2>Gần như mọi việc đều có “bản đôi” cho AI</h2>
+<table class="t sm">
+<tr><th>Việc trong app</th><th>Tool MCP</th><th>Skill</th></tr>
+<tr><td class="name">Video vượt trội · Tìm ngách</td><td class="mono">youtube_outliers</td><td class="mono">outlier-ideas, youtube-demand</td></tr>
+<tr><td class="name">Săn kênh nhỏ</td><td class="mono">youtube_hunt</td><td class="mono">small-channel-hunt</td></tr>
+<tr><td class="name">Soi 1 kênh · So kênh</td><td class="mono">youtube_channel, _compare</td><td class="mono">spy-channel, compare-channels</td></tr>
+<tr><td class="name">Long-tail</td><td class="mono">youtube_longtail</td><td class="mono">longtail</td></tr>
+<tr><td class="name">Chủ đề trend · Kênh lên</td><td class="mono">youtube_trend</td><td class="mono">trend-now</td></tr>
+<tr><td class="name">Soi / So video</td><td class="mono">youtube_video</td><td class="mono">video-breakdown</td></tr>
+<tr><td class="name">Studio</td><td class="mono">clone_pack, get_production</td><td class="mono">clone-template, video-script, storyboard</td></tr>
+</table>
+<p class="note" style="margin-top:auto">Nghĩa là: 1 MVP có thể chỉ là “MCP + skill” cho người dùng Claude / Codex, không cần làm giao diện.</p>
+</section>
+</div></div><div class="frame" id="s37"><div class="scale"><section id="overlap">
+<p class="eyebrow">Vì sao thấy “nhiều quá”</p>
+<h2>Nhiều việc trả lời cùng 1 câu hỏi</h2>
+<div class="rows">
+<div class="row"><div class="k">“Chủ đề này làm được không?”</div><div class="v">Tìm ngách · Niche Explorer · Long-tail · Niche nóng ở nước nào — 4 lối vào, cùng gõ 1 chủ đề.</div></div>
+<div class="row"><div class="k">“Nước này đang hot gì?”</div><div class="v">Dashboard · Chủ đề đang trend · Kênh đang lên — cùng chọn 1 nước.</div></div>
+<div class="row"><div class="k">“Video nào nổ?”</div><div class="v">Video vượt trội · Săn kênh nhỏ · Theo dõi — cùng dựa trên × kênh.</div></div>
+<div class="row"><div class="k">“So cái này với cái kia”</div><div class="v">So kênh · So video · So project — 3 màn so riêng.</div></div>
+</div>
+<p class="callout">Đề xuất gom: 15 việc → khoảng 6 câu hỏi, mỗi câu 1 ô nhập. Việc cũ thành tab trong kết quả, không thành nút riêng.</p>
+<aside>Đây là đề xuất từ đọc code, chưa dựa trên số lượt dùng thật. Nên đo lượt mở từng việc trong 2 tuần trước khi gom.</aside>
+</section>
+</div></div><div class="frame" id="s38"><div class="scale"><section id="cleanup">
+<p class="eyebrow">Dọn trước khi tách</p>
+<h2>Code còn sót từ ShotMatic (thấy trong main)</h2>
+<div class="rows">
+<div class="row"><div class="k">Việc AI ASO</div><div class="v">aso-check, aso-edit, aso-locale + aso-ai.ts, AsoEditBlock.tsx — việc của app store.</div></div>
+<div class="row"><div class="k">File app store</div><div class="v">app-hunt*.ts, app-trends*.ts, features.ts còn mục “Research 1 keyword trên Google Play, App Store”, “So sánh đối thủ” app.</div></div>
+<div class="row"><div class="k">Bảng quyền</div><div class="v">Chú thích entitlements.ts còn nhắc Săn app, Đào review, ASO Audit; các quyền verdict / docs / agentCustom là của ShotMatic.</div></div>
+<div class="row"><div class="k">4 lối vào trùng</div><div class="v">Tìm ngách, Niche Explorer, Long-tail, Bản đồ nước — cùng ô “1 chủ đề”.</div></div>
+</div>
+<p class="note" style="margin-top:auto">Dọn những thứ này trước thì tách MVP sẽ không kéo theo code thừa. Cần chạy npm run check sau khi xoá.</p>
+</section>
+</div></div><div class="frame" id="s39"><div class="scale"><section id="mvp-outlier">
+<p class="eyebrow">MVP đề xuất · A</p>
+<h2>Outlier Finder — “video nào đang nổ trong chủ đề của tôi?”</h2>
+<div class="rows">
+<div class="row"><div class="k">Ai mua</div><div class="v">Người mới làm YouTube, chưa biết làm video gì; việc mà vidIQ / 1of10 đang bán.</div></div>
+<div class="row"><div class="k">1 màn hình</div><div class="v">Ô gõ chủ đề → lưới video xếp theo × kênh → bấm 1 video xem vì sao (Soi 1 video).</div></div>
+<div class="row"><div class="k">Lấy từ code</div><div class="v">collectors/youtube.ts, youtube-video.ts, youtube-transcript.ts, lib/youtube-score.ts, outlier-feed.ts, OutlierGrid.tsx.</div></div>
+<div class="row"><div class="k">Bỏ lại</div><div class="v">Project, Studio, Voice, AI, MCP, license phức tạp.</div></div>
+<div class="row"><div class="k">Cần AI?</div><div class="v">Không. Thêm nút “Copy cho AI” như Lens nếu muốn.</div></div>
+</div>
+</section>
+</div></div><div class="frame" id="s40"><div class="scale"><section id="mvp-longtail">
+<p class="eyebrow">MVP đề xuất · B</p>
+<h2>Long-tail Finder — “video đầu nên nhắm cụm nào?”</h2>
+<div class="rows">
+<div class="row"><div class="k">Ai mua</div><div class="v">Kênh nhỏ dưới 1K sub cần video đầu có người tìm mà ít ai làm.</div></div>
+<div class="row"><div class="k">1 màn hình</div><div class="v">Ô gõ chủ đề → danh sách cụm a–z có nhãn chỗ trống → kênh làm đúng chủ đề.</div></div>
+<div class="row"><div class="k">Lấy từ code</div><div class="v">collectors/yt-longtail.ts + gợi ý tìm kiếm YouTube + YoutubeLongtail.tsx.</div></div>
+<div class="row"><div class="k">Bỏ lại</div><div class="v">Như A. Dùng chung lõi tính số với A.</div></div>
+<div class="row"><div class="k">Cần AI?</div><div class="v">Không. Thêm skill longtail cho ai dùng Claude.</div></div>
+</div>
+</section>
+</div></div><div class="frame" id="s41"><div class="scale"><section id="mvp-agent">
+<p class="eyebrow">MVP đề xuất · C</p>
+<h2>Tube Radar cho AI — chỉ MCP + skill, không giao diện</h2>
+<div class="rows">
+<div class="row"><div class="k">Ai mua</div><div class="v">Người đã dùng Claude / Codex hằng ngày, muốn hỏi “ngách này có cầu không?” ngay trong chat.</div></div>
+<div class="row"><div class="k">Giao hàng</div><div class="v">1 server MCP chạy trên máy: 12 tool tra + 15 skill. Không cần màn hình nào.</div></div>
+<div class="row"><div class="k">Lấy từ code</div><div class="v">web/src/mcp/*, lib/youtube-mcp.ts, lib/ai/yt-skills.ts + collectors.</div></div>
+<div class="row"><div class="k">Rủi ro</div><div class="v">Người dùng phải biết cài MCP; khó demo bằng ảnh / video.</div></div>
+<div class="row"><div class="k">Cần AI?</div><div class="v">Có — AI của chính người dùng, app không tốn tiền AI.</div></div>
+</div>
+</section>
+</div></div><div class="frame" id="s42"><div class="scale"><section id="mvp-compare">
+<p class="eyebrow">So các MVP</p>
+<h2>6 hướng — đặt cạnh nhau</h2>
+<table class="t">
+<tr><th>MVP</th><th>Ô nhập</th><th>Cần AI</th><th>Code đã có</th></tr>
+<tr><td class="name">Lens (extension)</td><td>0 — mở video là thấy</td><td>Không</td><td><span class="ok">Có</span></td></tr>
+<tr><td class="name">Lite (Mac App Store)</td><td>1 link kênh / nước</td><td>Không</td><td><span class="ok">Có</span></td></tr>
+<tr><td class="name">A · Outlier Finder</td><td>1 chủ đề</td><td>Không</td><td>Lõi có, cần vỏ</td></tr>
+<tr><td class="name">B · Long-tail Finder</td><td>1 chủ đề</td><td>Không</td><td>Lõi có, cần vỏ</td></tr>
+<tr><td class="name">C · Chỉ MCP + skill</td><td>Gõ trong chat</td><td>Có (của người dùng)</td><td>Lõi có, cần đóng gói</td></tr>
+<tr><td class="name">Tube Studio</td><td>1 kênh + nhiều bước</td><td>Có</td><td>Đang làm (S0)</td></tr>
+</table>
+<p class="note" style="margin-top:auto">Chưa có số lượt dùng / doanh thu của từng bản — so ở đây chỉ theo độ gọn và code sẵn có.</p>
+</section>
+</div></div></div>
+<script>
+function fit(){document.querySelectorAll('.frame').forEach(f=>{f.firstElementChild.style.transform='scale('+(f.clientWidth/1920)+')'})}
+addEventListener('resize',fit);fit();
+let cur=0;const fr=[...document.querySelectorAll('.frame')];
+addEventListener('keydown',e=>{if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){cur=Math.min(cur+1,fr.length-1)}else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){cur=Math.max(cur-1,0)}else return;e.preventDefault();fr[cur].scrollIntoView({behavior:'smooth',block:'center'})});
+</script></body></html>
